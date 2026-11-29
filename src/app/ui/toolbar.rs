@@ -237,33 +237,17 @@ impl PixeshApp {
             let cbs = 18.0;
             let btn_h = crate::constants::row_h() + 16.0;
             let grid_w = cbs + 8.0 + "Grid".len() as f32 * crate::constants::char_w();
-            let (grid_rect, grid_resp) = ui.allocate_exact_size(Vec2::new(grid_w, btn_h), Sense::click());
-            let p = ui.painter();
-            let cb_rect = Rect::from_min_size(
-                Pos2::new(grid_rect.min.x, grid_rect.center().y - cbs * 0.5),
-                Vec2::splat(cbs),
-            );
-            
+            let (grid_rect, _) = ui.allocate_exact_size(Vec2::new(grid_w, btn_h), Sense::click());
             let is_grid = self.docs[self.active_tab].grid;
-            let t_grid = ui.ctx().animate_bool(grid_resp.id.with("grid_anim"), is_grid);
-
-            p.rect_filled(cb_rect, 0.0, crate::constants::panel());
-            p.rect_stroke(cb_rect, 0.0, Stroke::new(4.0_f32, crate::constants::border()), egui::StrokeKind::Outside);
-            
-            if t_grid > 0.0 {
-                let inner = cb_rect.shrink(4.0 * (1.0 - t_grid));
-                p.rect_filled(inner, 0.0, lerp_color(crate::constants::panel(), crate::constants::accent(), t_grid));
-            }
-            
-            p.text(
-                Pos2::new(cb_rect.max.x + 8.0, grid_rect.center().y),
-                egui::Align2::LEFT_CENTER,
+            if check_row(
+                ui,
+                egui::Id::new("toolbar_grid"),
+                grid_rect,
                 "Grid",
-                egui::FontId::proportional(crate::constants::font_sz()),
-                crate::constants::text(),
-            );
-            
-            if grid_resp.clicked() {
+                is_grid,
+                crate::constants::font_sz() / 19.0,
+                CheckLabelSide::Right,
+            ) {
                 self.docs[self.active_tab].grid = !self.docs[self.active_tab].grid;
             }
             ui.add_space(6.0);

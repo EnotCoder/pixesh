@@ -3,7 +3,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use crate::app::{Document, PixeshApp};
 use crate::color::lerp_color;
 use crate::constants::*;
-use crate::ui::load_icon_texture;
+use crate::ui::{check_row, load_icon_texture, CheckLabelSide};
 
 use super::fit::fitted_dialog;
 
@@ -239,37 +239,19 @@ impl PixeshApp {
                         Pos2::new(rect.min.x + pad, rect.min.y + 408.0),
                         Vec2::new(content_w, 28.0),
                     );
-                    let cb_sz = 18.0;
-                    let cb_rect = Rect::from_center_size(
-                        Pos2::new(cb_row.min.x + cb_sz * 0.5, cb_row.center().y),
-                        Vec2::splat(cb_sz),
-                    );
-                    let cb_resp =
-                        ui.interact(cb_rect, egui::Id::new("welcome_cb"), Sense::click());
-                    let t_resp =
-                        ui.interact(cb_row, egui::Id::new("welcome_cb_row"), Sense::click());
-                    if cb_resp.clicked() || t_resp.clicked() {
+                    if check_row(
+                        ui,
+                        egui::Id::new("welcome_cb"),
+                        cb_row,
+                        "Show this window on startup",
+                        self.welcome_show_again,
+                        17.0 / 19.0,
+                        CheckLabelSide::Right,
+                    ) {
                         self.welcome_show_again = !self.welcome_show_again;
                     }
-                    p.rect_filled(cb_rect, 0.0, crate::constants::panel());
-                    p.rect_stroke(
-                        cb_rect,
-                        0.0,
-                        Stroke::new(3.0_f32, crate::constants::border()),
-                        egui::StrokeKind::Outside,
-                    );
-                    if self.welcome_show_again {
-                        p.rect_filled(cb_rect.shrink(4.0), 0.0, crate::constants::accent());
-                    }
-                    let cb_font = egui::FontId::proportional(17.0);
-                    let label_x = cb_row.min.x + cb_sz + 8.0;
-                    p.text(
-                        Pos2::new(label_x, cb_row.center().y),
-                        egui::Align2::LEFT_CENTER,
-                        "Show this window on startup",
-                        cb_font,
-                        crate::constants::text(),
-                    );
+
+                    let p = ui.painter();
 
                     // ── Close button ──
                     let close_rect = Rect::from_min_size(

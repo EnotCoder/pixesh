@@ -73,11 +73,24 @@ impl PixeshApp {
                 }
                 child_ui.vertical_centered(|ui| {
                     let mut lock = self.resize_lock_ratio;
-                    check_row(ui, "Lock ratio", lock, 1.2, |v| {
-                        lock = v;
-                        self.resize_lock_ratio = v;
+                    let font = 1.2;
+                    let (row, _) = ui.allocate_exact_size(
+                        Vec2::new(ui.available_width().min(170.0), 19.0 * font + 12.0),
+                        egui::Sense::hover(),
+                    );
+                    if check_row(
+                        ui,
+                        egui::Id::new("resize_lock"),
+                        row,
+                        "Lock ratio",
+                        lock,
+                        font,
+                        CheckLabelSide::Right,
+                    ) {
+                        lock = !lock;
+                        self.resize_lock_ratio = lock;
                         // Enabling lock immediately realigns the pair with the original aspect ratio
-                        if v {
+                        if lock {
                             let (w, h) = linked_side(
                                 self.docs[i].width as i32,
                                 self.docs[i].height as i32,
@@ -88,7 +101,7 @@ impl PixeshApp {
                             self.resize_w = w as f32;
                             self.resize_h = h as f32;
                         }
-                    });
+                    }
                 });
 
                 let enter = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));

@@ -86,35 +86,33 @@ impl PixeshApp {
 
                     ui.painter().rect_filled(rect, 0.0, bg);
 
-                    let cbs = 14.0;
+                    let cbs = 18.0;
                     let cb_rect = Rect::from_min_size(
                         Pos2::new(rect.min.x + crate::constants::panel_pad(), rect.center().y - cbs * 0.5),
                         Vec2::splat(cbs),
                     );
 
-                    let t_visible = ui.ctx().animate_bool(egui::Id::new(("vis_anim", li)), cb);
-
-                    let p = ui.painter();
-                    p.rect_filled(cb_rect, 0.0, crate::constants::panel_light());
-                    p.rect_stroke(
+                    let cb_clicked = check_row(
+                        ui,
+                        egui::Id::new(("lc", li)),
                         cb_rect,
-                        0.0,
-                        Stroke::new(4.0_f32, crate::constants::border()),
-                        egui::StrokeKind::Outside,
+                        "",
+                        cb,
+                        1.0,
+                        CheckLabelSide::Right,
                     );
-
-                    if t_visible > 0.0 {
-                        let inner = cb_rect.shrink(3.0 * (1.0 - t_visible));
-                        p.rect_filled(inner, 0.0, lerp_color(crate::constants::panel_light(), crate::constants::accent(), t_visible));
-                    }
-
-                    let cb_resp =
-                        ui.interact(cb_rect, egui::Id::new(("lc", li)), Sense::click());
-                    if cb_resp.clicked() {
-                        self.docs[i].layers[li].visible = !self.docs[i].layers[li].visible;
+                    // Gate must not sense clicks: the shared checkbox owns the click.
+                    let cb_resp = ui.interact(
+                        cb_rect,
+                        egui::Id::new(("lc_gate", li)),
+                        Sense::hover(),
+                    );
+                    if cb_clicked {
+                        self.docs[i].layers[li].visible = !cb;
                         self.docs[i].canvas_dirty = true;
                     }
 
+                    let p = ui.painter();
                     let text_x = cb_rect.max.x + 8.0;
                     let text_w = rect.max.x - text_x - crate::constants::panel_pad();
                     if renaming {
@@ -161,13 +159,13 @@ impl PixeshApp {
                             egui::FontId::proportional(crate::constants::font_sz() * 1.5),
                             text_color,
                         );
-                        if resp.double_clicked() && !cb_resp.clicked() {
+                        if resp.double_clicked() && !cb_clicked {
                             self.rename_buf = self.docs[i].layers[li].name.clone();
                             self.renaming_layer = Some(li);
                         }
                     }
 
-                    if resp.clicked() && !cb_resp.clicked() {
+                    if resp.clicked() && !cb_clicked {
                         self.docs[i].active_layer = li;
                     }
 
@@ -499,5 +497,58 @@ impl PixeshApp {
                 });
 
                 ui.add_space(4.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui::{Event, Modifiers, PointerButton, RawInput};
+
+    fn input(screen: egui::Rect, events: Vec<Event>) -> RawInput {
+        RawInput {
+            screen_rect: Some(screen),
+            events,
+            ..Default::default()
+        }
+    }
+
+    /// The layer checkbox owns its click even though the row behind it also
+    /// senses clicks and drags; clicking the square must not select the layer.
+    #[test]
+    fn clicking_a_layer_checkbox_toggles_visibility_only() {
+        let mut app = PixeshApp::new();
+        let ctx = egui::Context::default();
+        let screen = egui::Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 800.0));
+
+        let _ = ctx.run(input(screen, Vec::new()), |ctx| app.ui_layers(ctx));
+        let rect = ctx
+            .read_response(egui::Id::new(("lc", 0)))
+            .expect("layer checkbox should be interactive")
+            .rect;
+        let pos = rect.center();
+        let visible = app.docs[app.active_tab].layers[0].visible;
+        let active = app.docs[app.active_tab].active_layer;
+
+        let press = Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed: true,
+            modifiers: Modifiers::NONE,
+        };
+        let release = Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed: false,
+            modifiers: Modifiers::NONE,
+        };
+        let _ = ctx.run(input(screen, vec![Event::PointerMoved(pos)]), |ctx| {
+            app.ui_layers(ctx)
+        });
+        let _ = ctx.run(input(screen, vec![press]), |ctx| app.ui_layers(ctx));
+        let _ = ctx.run(input(screen, vec![release]), |ctx| app.ui_layers(ctx));
+
+        assert_eq!(app.docs[app.active_tab].layers[0].visible, !visible);
+        assert_eq!(app.docs[app.active_tab].active_layer, active);
     }
 }

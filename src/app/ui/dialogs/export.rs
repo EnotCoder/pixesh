@@ -1,4 +1,4 @@
-use eframe::egui::{self, Rect, Sense, Stroke, Vec2};
+use eframe::egui::{self, Rect, Stroke, Vec2};
 use crate::app::PixeshApp;
 use crate::constants::*;
 use crate::ui::*;
@@ -183,29 +183,17 @@ impl PixeshApp {
                         egui::pos2(rect.min.x + pad, rect.min.y + 366.0),
                         Vec2::new(rect.width() - pad * 2.0, 32.0),
                     );
-                    let cb_sz = 26.0;
-                    let cb_rect = Rect::from_center_size(
-                        egui::pos2(cb_row.min.x + cb_sz * 0.5, cb_row.center().y),
-                        Vec2::splat(cb_sz),
-                    );
-                    let cb_resp = ui.interact(cb_rect, egui::Id::new("export_layers_cb"), Sense::click());
-                    let row_resp = ui.interact(cb_row, egui::Id::new("export_layers_cb_row"), Sense::click());
-                    if cb_resp.clicked() || row_resp.clicked() {
+                    if check_row(
+                        ui,
+                        egui::Id::new("export_layers_cb"),
+                        cb_row,
+                        "Each layer",
+                        self.export_layers,
+                        22.0 / 19.0,
+                        CheckLabelSide::Right,
+                    ) {
                         self.export_layers = !self.export_layers;
                     }
-                    let p = ui.painter();
-                    p.rect_filled(cb_rect, 0.0, crate::constants::panel());
-                    p.rect_stroke(cb_rect, 0.0, Stroke::new(4.0_f32, crate::constants::border()), egui::StrokeKind::Outside);
-                    if self.export_layers {
-                        p.rect_filled(cb_rect.shrink(5.0), 0.0, crate::constants::accent());
-                    }
-                    p.text(
-                        egui::pos2(cb_row.min.x + cb_sz + 10.0, cb_row.center().y),
-                        egui::Align2::LEFT_CENTER,
-                        "Each layer",
-                        small_font.clone(),
-                        crate::constants::text(),
-                    );
                 }
 
                 // size preview

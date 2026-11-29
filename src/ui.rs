@@ -154,46 +154,75 @@ pub fn separator(ui: &mut egui::Ui) {
     );
 }
 
-/// Checkbox row in pixel-art style: crisp rectangular border, accent fill when checked.
-/// `font` is a scale multiplier against base 19 px, allowing reuse in dialogs and panels.
-pub fn check_row(ui: &mut egui::Ui, label: &str, value: bool, font: f32, mut set: impl FnMut(bool)) {
+/// Where the label sits relative to the checkbox.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CheckLabelSide {
+    Right,
+    Left,
+}
+
+/// One template for every checkbox: the pixel square from the toolbar's Grid
+/// toggle plus its label. `font` is a scale multiplier against base 19 px.
+/// Returns true when the row was clicked; the caller toggles its state once.
+pub fn check_row(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    rect: egui::Rect,
+    label: &str,
+    value: bool,
+    font: f32,
+    side: CheckLabelSide,
+) -> bool {
     let sz = 19.0 * font;
-    let row_h = sz + 12.0;
     let cbs = 18.0;
-    let font_id = egui::FontId::proportional(sz);
-    // Label width is measured upfront: the checkbox and label are centered as visible content
-    let text_w = ui
-        .fonts(|f| f.layout_no_wrap(label.to_owned(), font_id.clone(), crate::constants::text()).size().x);
+    let cy = rect.center().y;
 
-    let w = ui.available_width().min(170.0);
-    let (row, _) = ui.allocate_exact_size(Vec2::new(w, row_h), Sense::hover());
-
-    // Center visible content (checkbox + spacing + text) within the row
-    let content_w = cbs + 8.0 + text_w;
-    let cb_rect = Rect::from_min_size(
-        Pos2::new(
-            row.center().x - content_w / 2.0,
-            row.center().y - cbs * 0.5,
+    let (cb_rect, text_pos) = match side {
+        CheckLabelSide::Right => (
+            Rect::from_min_size(
+                Pos2::new(rect.min.x, cy - cbs * 0.5),
+                Vec2::splat(cbs),
+            ),
+            Pos2::new(rect.min.x + cbs + 8.0, cy),
         ),
-        Vec2::splat(cbs),
-    );
+        CheckLabelSide::Left => (
+            Rect::from_min_size(
+                Pos2::new(rect.max.x - cbs - 4.0, cy - cbs * 0.5),
+                Vec2::splat(cbs),
+            ),
+            Pos2::new(rect.min.x + 4.0, cy),
+        ),
+    };
+
+    // ── square: 1:1 with the toolbar Grid checkbox ──
+    let t = ui.ctx().animate_bool(id.with("anim"), value);
     let p = ui.painter();
-    p.text(
-        Pos2::new(cb_rect.max.x + 8.0, row.center().y),
-        egui::Align2::LEFT_CENTER,
-        label,
-        font_id,
-        crate::constants::text(),
-    );
     p.rect_filled(cb_rect, 0.0, crate::constants::panel());
-    p.rect_stroke(cb_rect, 0.0, Stroke::new(3.0_f32, crate::constants::border()), egui::StrokeKind::Outside);
-    if value {
-        p.rect_filled(cb_rect.shrink(4.0), 0.0, crate::constants::accent());
+    p.rect_stroke(
+        cb_rect,
+        0.0,
+        Stroke::new(4.0_f32, crate::constants::border()),
+        egui::StrokeKind::Outside,
+    );
+    if t > 0.0 {
+        let inner = cb_rect.shrink(4.0 * (1.0 - t));
+        p.rect_filled(
+            inner,
+            0.0,
+            lerp_color(crate::constants::panel(), crate::constants::accent(), t),
+        );
     }
-    // Neutral id prefix so multiple dialogs can share check_row safely
-    if ui.interact(row, egui::Id::new(("check_row", label)), Sense::click()).clicked()
-        || ui.interact(cb_rect, egui::Id::new(("check_row_inner", label)), Sense::click()).clicked()
-    {
-        set(!value);
+
+    // ── label is part of the same template ──
+    if !label.is_empty() {
+        p.text(
+            text_pos,
+            egui::Align2::LEFT_CENTER,
+            label,
+            egui::FontId::proportional(sz),
+            crate::constants::text(),
+        );
     }
+
+    ui.interact(rect, id, egui::Sense::click()).clicked()
 }

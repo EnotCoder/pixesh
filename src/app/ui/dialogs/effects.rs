@@ -6,7 +6,7 @@ use crate::app::effects::{self, EffectParams, PT};
 use crate::app::{Document, PixeshApp};
 use crate::color::lerp_color;
 use crate::constants::*;
-use crate::ui::check_row;
+use crate::ui::{check_row, CheckLabelSide};
 
 use super::fit::fitted_dialog;
 
@@ -175,16 +175,40 @@ impl PixeshApp {
                         // add_space in top_down adds height, so horizontal offset uses horizontal layout
                         ui.horizontal(|ui| {
                             ui.add_space(24.0);
-                            check_row(ui, "All layers", self.effect_all_layers, font, |v| {
-                                self.effect_all_layers = v;
-                            });
+                            let (row, _) = ui.allocate_exact_size(
+                                Vec2::new(ui.available_width().min(170.0), 19.0 * font + 12.0),
+                                Sense::hover(),
+                            );
+                            if check_row(
+                                ui,
+                                egui::Id::new("eff_all_layers"),
+                                row,
+                                "All layers",
+                                self.effect_all_layers,
+                                font,
+                                CheckLabelSide::Right,
+                            ) {
+                                self.effect_all_layers = !self.effect_all_layers;
+                            }
                         });
 
                         ui.horizontal(|ui| {
                             ui.add_space(24.0);
-                            check_row(ui, "All frames", self.effect_all_frames, font, |v| {
-                                self.effect_all_frames = v;
-                            });
+                            let (row, _) = ui.allocate_exact_size(
+                                Vec2::new(ui.available_width().min(170.0), 19.0 * font + 12.0),
+                                Sense::hover(),
+                            );
+                            if check_row(
+                                ui,
+                                egui::Id::new("eff_all_frames"),
+                                row,
+                                "All frames",
+                                self.effect_all_frames,
+                                font,
+                                CheckLabelSide::Right,
+                            ) {
+                                self.effect_all_frames = !self.effect_all_frames;
+                            }
                         });
                     });
                 });
@@ -232,7 +256,21 @@ impl PixeshApp {
         match pd.ty {
             PT::B => {
                 let v = self.effect.flag(pd.name);
-                check_row(ui, pd.name, v, font, |nv| self.effect.set_flag(pd.name, nv));
+                let (row, _) = ui.allocate_exact_size(
+                    Vec2::new(ui.available_width().min(170.0), 19.0 * font + 12.0),
+                    Sense::hover(),
+                );
+                if check_row(
+                    ui,
+                    egui::Id::new((pd.name, "checkbox")),
+                    row,
+                    pd.name,
+                    v,
+                    font,
+                    CheckLabelSide::Right,
+                ) {
+                    self.effect.set_flag(pd.name, !v);
+                }
             }
             PT::C => {
                 // Row 1: label + color swatch
