@@ -1,8 +1,8 @@
 //! Fitting fixed-size dialogs into small windows.
 
-use eframe::egui::{self, Rect, Sense, Vec2};
+use eframe::egui::{self, Sense, Vec2};
 
-use crate::ui::{window, WindowButton};
+use crate::ui::{window, DialogContent, WindowButton};
 
 /// Margin kept free around a dialog, split between both sides.
 const DIALOG_MARGIN: f32 = 16.0;
@@ -20,16 +20,16 @@ fn fitted_size(ctx: &egui::Context, designed: Vec2) -> Vec2 {
 /// rect and runs inside a scroll area when the window is too small to show
 /// everything at once.
 ///
-/// `body` must draw all dialog content relative to the given rect and use the
-/// provided `ui` for painting/interaction, so it stays clipped and scrollable.
-/// Returns the index of the clicked bottom action, if any.
+/// `body` receives a `DialogContent` carrying the ui and the content rect, so
+/// it stays clipped and scrollable and can reserve space with the shared
+/// layout helper. Returns the index of the clicked bottom action, if any.
 pub(crate) fn fitted_dialog<'a>(
     ui: &mut egui::Ui,
     id_salt: &str,
     designed: Vec2,
     offset: &mut Vec2,
     actions: &[WindowButton<'a>],
-    body: impl FnOnce(&mut egui::Ui, Rect),
+    body: impl FnOnce(&mut DialogContent<'_>),
 ) -> Option<usize> {
     let viewport = fitted_size(ui.ctx(), designed);
     let (frame, _) = ui.allocate_exact_size(viewport, Sense::hover());
@@ -43,18 +43,21 @@ pub(crate) fn fitted_dialog<'a>(
         1.0,
         offset,
         actions,
-        |ui, frame| {
+        |content| {
             // When everything fits, the content is exactly the frame.
             if !need_x && !need_y {
-                body(ui, frame);
+                body(content);
                 return;
             }
+
+            let ui = &mut *content.ui;
+            let frame = content.rect;
 
             // Content keeps its designed size; when it does not fit, the area
             // below clips it and lets the user scroll to the rest.
             let draw = move |ui: &mut egui::Ui| {
                 let (content, _) = ui.allocate_exact_size(designed, Sense::hover());
-                body(ui, content);
+                body(&mut DialogContent::new(ui, content));
             };
 
             let mut area = ui.new_child(egui::UiBuilder::new().max_rect(frame));

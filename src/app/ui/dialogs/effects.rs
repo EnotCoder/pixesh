@@ -4,9 +4,11 @@ use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke, Vec2};
 
 use crate::app::effects::{self, EffectParams, PT};
 use crate::app::{Document, PixeshApp};
-use crate::color::lerp_color;
 use crate::constants::*;
-use crate::ui::{check_row, text_button_auto, CheckLabelSide, WindowButton};
+use crate::ui::{
+    check_row, float_field, float_slider, swatch_button, text_button_auto,
+    CheckLabelSide, WindowButton,
+};
 
 use super::fit::fitted_dialog;
 
@@ -27,7 +29,7 @@ impl PixeshApp {
 
         let size = Vec2::new(520.0, 620.0);
         let font = 1.0;
-        let sz = 21.0 * font;
+        let sz = crate::constants::font(crate::constants::FontRole::Label);
 
         let (area, mut offset) = self.dialog_area("effects_panel");
         area.show(ctx, |ui| {
@@ -41,7 +43,9 @@ impl PixeshApp {
                         WindowButton::plain("Apply"),
                         WindowButton::plain("Close"),
                     ],
-                    |ui, rect| {
+                    |content| {
+                        let ui = &mut *content.ui;
+                        let rect = content.rect;
                 let pad = 10.0;
                 let body = rect.shrink2(Vec2::splat(pad));
                 let mut ui2 = ui.new_child(
@@ -53,10 +57,10 @@ impl PixeshApp {
 
                 // ── Title ──
                 ui2.horizontal(|ui| {
-                    ui.label(egui::RichText::new("Effects").size(28.0 * font).color(crate::constants::text()));
+                    ui.label(egui::RichText::new("Effects").size(crate::constants::font(crate::constants::FontRole::Title)).color(crate::constants::text()));
                     ui.label(
                         egui::RichText::new("ported from Pixelorama")
-                            .size(15.0 * font)
+                            .size(crate::constants::font(crate::constants::FontRole::Fine))
                             .color(crate::constants::dim()),
                     );
                 });
@@ -122,11 +126,12 @@ impl PixeshApp {
                 line(&mut ui2, rect.width() - pad * 2.0);
 
                 // ── Preview + application scope ──
-                const BUTTONS_H: f32 = 52.0;
+                // Buttons now live in the shared bottom bar, so only leave a
+                // small breathing gap below the preview.
                 const PREVIEW_SCALE: f32 = 1.0 / 1.3;
                 const PREVIEW_DX: f32 = 4.0;
                 const PREVIEW_DY: f32 = 8.0;
-                let spare = ui2.available_height() - BUTTONS_H - 8.0;
+                let spare = ui2.available_height() - 8.0;
                 let prev_sz = ((spare - PREVIEW_DY) * font * PREVIEW_SCALE).clamp(0.0, 240.0);
                 ui2.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(Vec2::splat(prev_sz), Sense::hover());
@@ -169,14 +174,14 @@ impl PixeshApp {
                         );
                         ui.horizontal(|ui| {
                             ui.add_space(24.0);
-                            ui.label(egui::RichText::new(info).size(17.0 * font).color(crate::constants::dim()));
+                            ui.label(egui::RichText::new(info).size(crate::constants::font(crate::constants::FontRole::Small)).color(crate::constants::dim()));
                         });
                         if self.docs[tab].sel.is_some() {
                             ui.horizontal(|ui| {
                                 ui.add_space(24.0);
                                 ui.label(
                                     egui::RichText::new("selection only")
-                                        .size(17.0 * font)
+                                        .size(crate::constants::font(crate::constants::FontRole::Small))
                                         .color(crate::constants::accent()),
                                 );
                             });
@@ -245,7 +250,7 @@ impl PixeshApp {
     fn param_row(&mut self, ui: &mut egui::Ui, pd: &effects::ParamDef, font: f32) {
         // If parameter does not exist for the current effect, skip
         if !self.effect.has(pd.name) { return; }
-        let sz = 21.0 * font;
+        let sz = crate::constants::font(crate::constants::FontRole::Label);
         let h = 28.0 * font;
         let label_w = 120.0 * font;
         let slider_w = 165.0 * font;
@@ -278,22 +283,9 @@ impl PixeshApp {
                     let cur = self.effect.color(pd.name);
                     // Click swatch to adopt current app brush color
                     let (sw, resp) = ui.allocate_exact_size(Vec2::new(56.0, h), Sense::click());
-                    let t_hov = ui.ctx().animate_bool(resp.id.with("hov"), resp.hovered());
-                    let p = ui.painter();
-                    if !resp.is_pointer_button_down_on() {
-                        p.rect_filled(sw.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
-                    }
-                    p.rect_filled(sw, 0.0, cur);
-                    p.rect_stroke(
-                        sw,
-                        0.0,
-                        Stroke::new(2.0_f32, lerp_color(crate::constants::border(), Color32::WHITE, t_hov)),
-                        egui::StrokeKind::Outside,
-                    );
-                    if resp.clicked() {
+                    if swatch_button(ui, resp.id, sw, cur, Some("Use the current brush color")) {
                         self.effect.set_color(pd.name, self.color);
                     }
-                    resp.on_hover_text("Use the current brush color");
                 });
                 // Row 2: channel values
                 ui.horizontal(|ui| {
@@ -309,7 +301,7 @@ impl PixeshApp {
                         if ui
                             .add_sized(
                                 Vec2::new(slider_w * 0.42, h),
-                                egui::DragValue::new(&mut v).range(0..=255).speed(1.0),
+                                float_field(&mut v, 0.0, 255.0, 1.0, "", ""),
                             )
                             .changed()
                         {
@@ -347,9 +339,7 @@ impl PixeshApp {
                     let mut v = *self.effect.num_mut(pd.name) as f32;
                     let resp = ui.add_sized(
                         Vec2::new(slider_w, h),
-                        egui::Slider::new(&mut v, lo as f32..=hi as f32)
-                            .show_value(false)
-                            .step_by(1.0),
+                        float_slider(&mut v, lo as f32, hi as f32, 1.0, false),
                     );
                     if resp.changed() {
                         *self.effect.num_mut(pd.name) = v.round() as f64;
@@ -374,9 +364,7 @@ impl PixeshApp {
                     let decimals = if (hi - lo) > 20.0 { 0 } else { 2 };
                     let resp = ui.add_sized(
                         Vec2::new(slider_w, h),
-                        egui::Slider::new(&mut v, lo..=hi)
-                            .show_value(false)
-                            .step_by(0.01),
+                        float_slider(&mut v, lo, hi, 0.01, false),
                     );
                     if resp.changed() {
                         *self.effect.num_mut(pd.name) = ((v * 100.0).round() / 100.0) as f64;
@@ -486,7 +474,7 @@ fn seg_btn(ui: &mut egui::Ui, label: &str, active: bool, font: f32) -> bool {
         0.0,
         30.0 * font,
         label,
-        20.0 * font,
+        crate::constants::font(crate::constants::FontRole::Body),
         active,
         false,
         None,

@@ -1,4 +1,4 @@
-use eframe::egui::{Color32, Id};
+use eframe::egui::{Color32, FontId, Id};
 
 // Available editing tools
 #[derive(PartialEq, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
@@ -122,6 +122,64 @@ pub fn char_w() -> f32 { crate::app::lua_config::get().numbers.char_width }
 pub fn row_h() -> f32 { crate::app::lua_config::get().numbers.row_height }
 pub fn panel_pad() -> f32 { crate::app::lua_config::get().numbers.panel_padding }
 pub fn checker_px() -> f32 { crate::app::lua_config::get().numbers.checker_px }
+
+/// Semantic font sizes. Every UI role derives from the single Lua-configured
+/// `font_size`, so reloading the config rescales the whole interface, not just
+/// the egui body style.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FontRole {
+    /// 13 px at the default 20 px base — keyboard hints and fine print.
+    Micro,
+    /// 14 px — section headings in dense lists.
+    Hint,
+    /// 16 px — compact helper text.
+    Fine,
+    /// 17 px — secondary labels.
+    Small,
+    /// 18 px — tab titles.
+    Tab,
+    /// 20 px — the base/body size.
+    Body,
+    /// 22 px — emphasized values.
+    Label,
+    /// 24 px — short confirmations and status lines.
+    Subtitle,
+    /// 26 px — centred question titles.
+    Medium,
+    /// 28 px — dialog action buttons and form text.
+    Title,
+    /// 28 px — the shared bottom action bar.
+    Action,
+    /// 30 px — panel/window titles.
+    Heading,
+    /// 32 px — splash/dialog headlines.
+    Display,
+}
+
+/// Pixel size for one semantic font role.
+pub fn font(role: FontRole) -> f32 {
+    let scale = match role {
+        FontRole::Micro => 0.65,
+        FontRole::Hint => 0.70,
+        FontRole::Fine => 0.80,
+        FontRole::Small => 0.85,
+        FontRole::Tab => 0.90,
+        FontRole::Body => 1.00,
+        FontRole::Label => 1.10,
+        FontRole::Subtitle => 1.20,
+        FontRole::Medium => 1.30,
+        FontRole::Title => 1.40,
+        FontRole::Action => 1.40,
+        FontRole::Heading => 1.50,
+        FontRole::Display => 1.60,
+    };
+    font_sz() * scale
+}
+
+/// egui font id for one semantic font role.
+pub fn font_id(role: FontRole) -> FontId {
+    FontId::proportional(font(role))
+}
 
 /// Maximum canvas side dimension in pixels (matches DragValue limit in dialogs).
 pub fn max_side() -> i32 { crate::app::lua_config::get().numbers.max_side }

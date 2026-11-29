@@ -19,7 +19,9 @@ impl PixeshApp {
                     size,
                     &mut offset,
                     &[WindowButton::plain("Draw"), WindowButton::plain("Cancel")],
-                    |ui, rect| {
+                    |content| {
+                        let ui = &mut *content.ui;
+                        let rect = content.rect;
                         let mut child_ui = ui.new_child(
                             egui::UiBuilder::new()
                                 .layout(egui::Layout::top_down(egui::Align::Center))
@@ -27,12 +29,12 @@ impl PixeshApp {
                         );
                         child_ui.style_mut().text_styles.insert(
                             egui::TextStyle::Body,
-                            egui::FontId::proportional(28.0),
+                            crate::constants::font_id(crate::constants::FontRole::Title),
                         );
 
                         child_ui.add_space(8.0);
                         child_ui.vertical_centered(|ui| {
-                            ui.label(egui::RichText::new("Add Text").size(32.0).color(crate::constants::text()));
+                            ui.label(egui::RichText::new("Add Text").size(crate::constants::font(crate::constants::FontRole::Display)).color(crate::constants::text()));
                         });
 
                         child_ui.add_space(16.0);
@@ -41,10 +43,10 @@ impl PixeshApp {
                         let avail = child_ui.available_width() - 24.0;
                         child_ui.horizontal(|ui| {
                             ui.add_space(12.0);
-                            ui.add_sized(Vec2::new(avail, 40.0),
-                                egui::TextEdit::singleline(&mut self.text_buffer)
-                                    .desired_width(avail)
-                                    .hint_text("Enter text..."));
+                            ui.add_sized(
+                                Vec2::new(avail, 40.0),
+                                text_field(&mut self.text_buffer, None, avail, "Enter text...", None),
+                            );
                         });
 
                         child_ui.add_space(12.0);
@@ -54,7 +56,7 @@ impl PixeshApp {
                             ui.add_space(12.0);
                             ui.label("Scale:");
                             let mut scale_val = self.text_scale as i32;
-                            ui.add(egui::DragValue::new(&mut scale_val).range(1..=8).speed(1.0));
+                            ui.add(int_field(&mut scale_val, 1, 8, "", ""));
                             self.text_scale = scale_val.max(1).min(8);
                         });
 

@@ -2,27 +2,12 @@ use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 
 use crate::app::{Document, PixeshApp};
 use crate::constants::*;
-use crate::ui::{check_row, load_icon_texture, text_button, CheckLabelSide, WindowButton};
+use crate::ui::{
+    check_row, hint_text, load_icon_texture, section_label, text_button,
+    CheckLabelSide, WindowButton,
+};
 
 use super::fit::fitted_dialog;
-
-/// Small uppercase section heading with an accent pixel and a trailing rule.
-fn section_label(ui: &egui::Ui, p: &egui::Painter, rect: Rect, y: f32, text: &str) {
-    let font = egui::FontId::proportional(14.0);
-    let gal = ui.fonts(|f| f.layout_no_wrap(text.into(), font.clone(), crate::constants::dim()));
-    let x = rect.min.x + 20.0;
-    p.rect_filled(
-        Rect::from_center_size(Pos2::new(x + 3.0, y), Vec2::splat(6.0)),
-        0.0,
-        crate::constants::accent(),
-    );
-    p.text(Pos2::new(x + 14.0, y), egui::Align2::LEFT_CENTER, text, font, crate::constants::dim());
-    p.hline(
-        (x + 14.0 + gal.size().x + 10.0)..=(rect.max.x - 20.0),
-        y,
-        Stroke::new(1.0_f32, crate::constants::border()),
-    );
-}
 
 impl PixeshApp {
     pub(crate) fn ui_welcome_dialog(&mut self, ctx: &egui::Context) {
@@ -43,7 +28,9 @@ impl PixeshApp {
                     size,
                     &mut offset,
                     &[WindowButton::accent("Close")],
-                    |ui, rect| {
+                    |content| {
+                        let ui = &mut *content.ui;
+                        let rect = content.rect;
                     let p = ui.painter();
                     let pad = 20.0;
                     let content_w = rect.width() - pad * 2.0;
@@ -96,7 +83,7 @@ impl PixeshApp {
                     );
 
                     // ── title (two-tone) ──
-                    let title_font = egui::FontId::proportional(30.0);
+                    let title_font = crate::constants::font_id(crate::constants::FontRole::Heading);
                     let t1 = "Welcome to ";
                     let t2 = "Pixesh";
                     let g1 = ui.fonts(|f| {
@@ -125,7 +112,7 @@ impl PixeshApp {
 
                     // ── subtitle ──
                     let sub = "A tiny pixel art editor";
-                    let sub_font = egui::FontId::proportional(17.0);
+                    let sub_font = crate::constants::font_id(crate::constants::FontRole::Small);
                     let sgal = ui.fonts(|f| {
                         f.layout_no_wrap(sub.into(), sub_font.clone(), crate::constants::dim())
                     });
@@ -138,7 +125,7 @@ impl PixeshApp {
                     );
 
                     // ── primary actions ──
-                    section_label(ui, p, rect, rect.min.y + 196.0, "START");
+                    section_label(ui, rect, rect.min.y + 196.0, "START");
                     let primary_y = rect.min.y + 212.0;
                     let primary_w = (content_w - 10.0) * 0.5;
                     new_clicked = text_button(
@@ -149,7 +136,7 @@ impl PixeshApp {
                             Vec2::new(primary_w, 48.0),
                         ),
                         "New File",
-                        20.0,
+                        crate::constants::font(crate::constants::FontRole::Body),
                         false,
                         true,
                         None,
@@ -162,16 +149,14 @@ impl PixeshApp {
                             Vec2::new(primary_w, 48.0),
                         ),
                         "Open...",
-                        20.0,
+                        crate::constants::font(crate::constants::FontRole::Body),
                         false,
                         false,
                         None,
                     );
 
-                    let p = ui.painter();
-
                     // ── canvas size presets ──
-                    section_label(ui, p, rect, rect.min.y + 282.0, "CANVAS SIZE");
+                    section_label(ui, rect, rect.min.y + 282.0, "CANVAS SIZE");
                     let cols = 3;
                     let gap = 8.0;
                     let cell = Vec2::new(
@@ -194,7 +179,7 @@ impl PixeshApp {
                             egui::Id::new(("welcome_preset", i)),
                             cell_rect,
                             label,
-                            17.0,
+                            crate::constants::font(crate::constants::FontRole::Small),
                             false,
                             false,
                             None,
@@ -222,13 +207,11 @@ impl PixeshApp {
 
                     // The Close button lives in the shared bottom action bar;
                     // keep the keyboard hint just above it.
-                    let p = ui.painter();
-                    p.text(
+                    hint_text(
+                        ui,
                         Pos2::new(rect.max.x - 12.0, rect.max.y - 8.0),
                         egui::Align2::RIGHT_CENTER,
                         "Enter / Esc",
-                        egui::FontId::proportional(13.0),
-                        crate::constants::dim(),
                     );
                     },
                 )

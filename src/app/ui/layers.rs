@@ -41,21 +41,7 @@ impl PixeshApp {
     fn layers_body(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
                 ui.add_space(8.0);
 
-                let header = "Layers";
-                let hdr_w = header.len() as f32 * crate::constants::char_w() * 1.5;
-                let (hdr, _) = ui.allocate_exact_size(
-                    Vec2::new(hdr_w + 12.0, crate::constants::row_h() * 1.5 + 8.0),
-                    Sense::hover(),
-                );
-                ui.painter().text(
-                    hdr.min + Vec2::new(crate::constants::panel_pad(), 4.0),
-                    egui::Align2::LEFT_TOP,
-                    header,
-                    egui::FontId::proportional(crate::constants::font_sz() * 1.5),
-                    crate::constants::text(),
-                );
-
-                ui.add_space(4.0);
+                panel_title(ui, "Layers");
 
                 let i = self.active_tab;
                 let n = self.docs[i].layers.len();
@@ -122,10 +108,7 @@ impl PixeshApp {
                         );
                         let te_resp = ui.put(
                             te_rect,
-                            egui::TextEdit::singleline(&mut self.rename_buf)
-                                .return_key(None)
-                                .desired_width(text_w)
-                                .font(egui::TextStyle::Body),
+                            text_field(&mut self.rename_buf, None, text_w, "", None),
                         );
 
                         let enter = ctx.input_mut(|i| {
@@ -156,7 +139,7 @@ impl PixeshApp {
                             Pos2::new(text_x, rect.min.y + 8.0),
                             egui::Align2::LEFT_TOP,
                             &self.docs[i].layers[li].name,
-                            egui::FontId::proportional(crate::constants::font_sz() * 1.5),
+                            crate::constants::font_id(crate::constants::FontRole::Heading),
                             text_color,
                         );
                         if resp.double_clicked() && !cb_clicked {
@@ -283,7 +266,7 @@ impl PixeshApp {
                     hr.min + Vec2::new(crate::constants::panel_pad(), 4.0),
                     egui::Align2::LEFT_TOP,
                     hdr,
-                    egui::FontId::proportional(crate::constants::font_sz() * 1.5),
+                    crate::constants::font_id(crate::constants::FontRole::Heading),
                     crate::constants::text(),
                 );
 
@@ -342,17 +325,7 @@ impl PixeshApp {
                         for row in &rows {
                             for &c in row {
                                 let (r, resp) = ui.allocate_exact_size(Vec2::splat(sw), Sense::click());
-                                let t_hov = ui.ctx().animate_bool(resp.id, resp.hovered());
-                                let draw_r = if resp.is_pointer_button_down_on() { r.translate(Vec2::new(0.0, 2.0)) } else { r };
-                                
-                                if !resp.is_pointer_button_down_on() {
-                                    ui.painter().rect_filled(r.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
-                                }
-                                
-                                ui.painter().rect_filled(draw_r, 0.0, c);
-                                let b_col = lerp_color(crate::constants::border(), Color32::WHITE, t_hov);
-                                ui.painter().rect_stroke(draw_r, 0.0, Stroke::new(2.0_f32, b_col), egui::StrokeKind::Outside);
-                                if resp.clicked() {
+                                if swatch_button(ui, resp.id, r, c, None) {
                                     self.color = c;
                                     self.rgb_r = c.r() as f32;
                                     self.rgb_g = c.g() as f32;

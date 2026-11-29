@@ -26,7 +26,9 @@ impl PixeshApp {
                     t,
                     &mut offset,
                     &[WindowButton::plain("Yes"), WindowButton::plain("No")],
-                    |ui, rect| {
+                    |content| {
+                        let ui = &mut *content.ui;
+                        let rect = content.rect;
                         let mut child = ui.new_child(
                             egui::UiBuilder::new()
                                 .layout(egui::Layout::top_down(egui::Align::Center))
@@ -34,14 +36,14 @@ impl PixeshApp {
                         );
                         child.style_mut().text_styles.insert(
                             egui::TextStyle::Body,
-                            egui::FontId::proportional(24.0),
+                            crate::constants::font_id(crate::constants::FontRole::Subtitle),
                         );
                         child.add_space(24.0);
-                        child.label(egui::RichText::new("Clear all layers?").size(26.0).color(crate::constants::text()));
+                        child.label(egui::RichText::new("Clear all layers?").size(crate::constants::font(crate::constants::FontRole::Medium)).color(crate::constants::text()));
                         child.add_space(12.0);
                         child.label(
                             egui::RichText::new("This can be undone with Ctrl+Z.")
-                                .size(20.0)
+                                .size(crate::constants::font(crate::constants::FontRole::Body))
                                 .color(crate::constants::dim()),
                         );
                     },

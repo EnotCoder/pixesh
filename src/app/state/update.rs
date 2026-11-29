@@ -76,7 +76,9 @@ impl eframe::App for PixeshApp {
                         t,
                         &mut offset,
                         &[WindowButton::plain("Quit"), WindowButton::plain("Cancel")],
-                        |ui, rect| {
+                        |content| {
+                            let ui = &mut *content.ui;
+                            let rect = content.rect;
                             let mut child = ui.new_child(
                                 egui::UiBuilder::new()
                                     .layout(egui::Layout::top_down(egui::Align::Center))
@@ -84,12 +86,12 @@ impl eframe::App for PixeshApp {
                             );
                             child.style_mut().text_styles.insert(
                                 egui::TextStyle::Body,
-                                egui::FontId::proportional(24.0),
+                                crate::constants::font_id(crate::constants::FontRole::Subtitle),
                             );
                             child.add_space(24.0);
-                            child.label(egui::RichText::new("Unsaved changes!").size(26.0).color(crate::constants::text()));
+                            child.label(egui::RichText::new("Unsaved changes!").size(crate::constants::font(crate::constants::FontRole::Medium)).color(crate::constants::text()));
                             child.add_space(12.0);
-                            child.label(egui::RichText::new("Quit anyway?").size(22.0).color(crate::constants::text()));
+                            child.label(egui::RichText::new("Quit anyway?").size(crate::constants::font(crate::constants::FontRole::Label)).color(crate::constants::text()));
                         },
                     );
                     match action {

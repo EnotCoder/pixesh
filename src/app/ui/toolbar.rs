@@ -2,7 +2,6 @@ use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2, epaint};
 use eframe::egui::epaint::Vertex;
 
 use crate::constants::*;
-use crate::color::lerp_color;
 use crate::ui::*;
 use crate::app::PixeshApp;
 
@@ -154,7 +153,7 @@ impl PixeshApp {
                     id,
                     rect,
                     "T",
-                    24.0,
+                    crate::constants::font(crate::constants::FontRole::Subtitle),
                     self.tool == Tool::Text,
                     false,
                     Some("Text (T)"),
@@ -163,49 +162,40 @@ impl PixeshApp {
                 }
             }
 
-            // Effects tool — opens the effects dialog panel
+            // Effects tool — same button frame as every other tool, but the
+            // content is a procedural pixel sparkle instead of an icon texture.
             {
                 let sz = crate::constants::row_h() + 16.0;
                 let (rect, resp) = ui.allocate_exact_size(Vec2::splat(sz), Sense::click());
-                let t_hover = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered());
-                let t_active = ui.ctx().animate_bool(resp.id.with("active"), self.tool == Tool::Effects);
-
-                let mut bg = crate::constants::panel();
-                bg = lerp_color(bg, crate::constants::hover(), t_hover);
-                bg = lerp_color(bg, crate::constants::accent(), t_active);
-
-                let offset = if resp.is_pointer_button_down_on() { 2.0 } else { 0.0 };
-                let draw_rect = rect.translate(Vec2::new(0.0, offset));
-
-                let p = ui.painter();
-                if offset == 0.0 {
-                    p.rect_filled(rect.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
-                }
-                p.rect_filled(draw_rect, 0.0, bg);
-                p.rect_stroke(draw_rect, 0.0, Stroke::new(4.0_f32, crate::constants::border()), egui::StrokeKind::Inside);
-
-                // Pixel sparkle icon: two overlaid 4-point stars
-                let c = draw_rect.center();
-                let r = draw_rect.width() * 0.22;
-                let star = |p: &egui::Painter, c: Pos2, r: f32, thick: f32, col: Color32| {
-                    p.rect_filled(Rect::from_center_size(c, Vec2::new(r * 2.0, thick)), 0.0, col);
-                    p.rect_filled(Rect::from_center_size(c, Vec2::new(thick, r * 2.0)), 0.0, col);
-                    p.rect_filled(
-                        Rect::from_center_size(c, Vec2::new(r * 1.414, thick)),
-                        0.0,
-                        col,
-                    );
-                    p.rect_filled(
-                        Rect::from_center_size(c, Vec2::new(thick, r * 1.414)),
-                        0.0,
-                        col,
-                    );
-                };
-                star(p, c + Vec2::new(-r * 0.25, r * 0.25), r, 3.0, crate::constants::text());
-                star(p, c + Vec2::new(r * 0.75, -r * 0.7), r * 0.45, 2.0, crate::constants::accent());
-
-                let resp = resp.on_hover_text("Effects (Ctrl+Shift+E)");
-                if resp.clicked() {
+                if button_with_content(
+                    ui,
+                    resp.id,
+                    rect,
+                    self.tool == Tool::Effects,
+                    false,
+                    Some("Effects (Ctrl+Shift+E)"),
+                    |ui, draw_rect| {
+                        let p = ui.painter();
+                        let c = draw_rect.center();
+                        let r = draw_rect.width() * 0.22;
+                        let star = |p: &egui::Painter, c: Pos2, r: f32, thick: f32, col: Color32| {
+                            p.rect_filled(Rect::from_center_size(c, Vec2::new(r * 2.0, thick)), 0.0, col);
+                            p.rect_filled(Rect::from_center_size(c, Vec2::new(thick, r * 2.0)), 0.0, col);
+                            p.rect_filled(
+                                Rect::from_center_size(c, Vec2::new(r * 1.414, thick)),
+                                0.0,
+                                col,
+                            );
+                            p.rect_filled(
+                                Rect::from_center_size(c, Vec2::new(thick, r * 1.414)),
+                                0.0,
+                                col,
+                            );
+                        };
+                        star(p, c + Vec2::new(-r * 0.25, r * 0.25), r, 3.0, crate::constants::text());
+                        star(p, c + Vec2::new(r * 0.75, -r * 0.7), r * 0.45, 2.0, crate::constants::accent());
+                    },
+                ) {
                     self.tool = Tool::Effects;
                     self.show_effects = true;
                 }
@@ -273,7 +263,7 @@ impl PixeshApp {
             // with crate::constants::char_w(), otherwise the allocated rect is much wider than the
             // text and leaves a large empty gap before the brush controls.
             let zoom_text = format!("Zoom: {:.2}", self.docs[self.active_tab].zoom);
-            let zoom_font = egui::FontId::proportional(20.0);
+            let zoom_font = crate::constants::font_id(crate::constants::FontRole::Body);
             let zoom_w = ui.fonts(|f| {
                 f.layout_no_wrap(zoom_text.clone(), zoom_font.clone(), crate::constants::text())
                     .size()
@@ -298,17 +288,17 @@ impl PixeshApp {
                 ui.add_space(6.0);
 
                 // Label "Size"
-                ui.label(egui::RichText::new("Size:").size(18.0).color(crate::constants::dim()));
+                ui.label(egui::RichText::new("Size:").size(crate::constants::font(crate::constants::FontRole::Tab)).color(crate::constants::dim()));
                 
                 ui.style_mut().text_styles.insert(
                     egui::TextStyle::Button,
-                    egui::FontId::proportional(28.0),
+                    crate::constants::font_id(crate::constants::FontRole::Title),
                 );
 
                 let mut h = self.brush as i32;
                 ui.add_sized(
                     Vec2::new(btn_h, btn_h),
-                    egui::DragValue::new(&mut h).range(1..=crate::constants::max_side()),
+                    int_field(&mut h, 1, crate::constants::max_side(), "", ""),
                 );
                 self.brush = h as f32;
 
@@ -318,7 +308,7 @@ impl PixeshApp {
 
                 ui.style_mut().text_styles.insert(
                     egui::TextStyle::Button,
-                    egui::FontId::proportional(22.0),
+                    crate::constants::font_id(crate::constants::FontRole::Label),
                 );
 
                 let round_brush_tex = self.round_brush_tex.get_or_insert_with(|| {
@@ -370,42 +360,23 @@ impl PixeshApp {
                             let unsaved = self.docs[ti].unsaved;
                             let name = &self.docs[ti].name;
                             let label = if unsaved { format!("*{}", name) } else { name.clone() };
-                            let label_w = label.len() as f32 * crate::constants::char_w() * (18.0 / crate::constants::font_sz()) + 24.0;
+                            let label_w = label.len() as f32 * crate::constants::char_w()
+                                * (crate::constants::font(crate::constants::FontRole::Tab) / crate::constants::font_sz())
+                                + 24.0;
                             let close_w = tab_h;
                             let tab_w = label_w + close_w;
 
                             let (tab_id, tab_rect) = ui.allocate_space(Vec2::new(tab_w, tab_h));
-                            let tab_resp = ui.interact(tab_rect, tab_id, Sense::click());
-                            let t_active = ui.ctx().animate_bool(tab_resp.id.with("tab_anim"), is_active);
-
-                            let bg = lerp_color(crate::constants::panel(), crate::constants::hover(), t_active);
-                            let p = ui.painter();
-                            p.rect_filled(tab_rect, 0.0, bg);
-                            p.rect_stroke(tab_rect, 0.0, Stroke::new(2.0_f32, crate::constants::border()), egui::StrokeKind::Inside);
-
-                            // tab label
-                            p.text(
-                                Pos2::new(tab_rect.min.x + 8.0, tab_rect.center().y),
-                                egui::Align2::LEFT_CENTER,
-                                &label,
-                                egui::FontId::proportional(18.0),
-                                crate::constants::text(),
-                            );
-
-                            // close button — texture template
-                            let close_rect = Rect::from_min_size(
-                                Pos2::new(tab_rect.max.x - close_w, tab_rect.min.y),
-                                Vec2::new(close_w, tab_h),
-                            );
-                            let tab_close_tex = self.tab_close_tex.get_or_insert_with(|| {
+                            let close_tex = self.tab_close_tex.get_or_insert_with(|| {
                                 load_icon_texture(ui, "tab_close", include_bytes!("../../../tex/tools/clear.png"))
                             });
-                            let close_clicked = texture_button(
+                            let (tab_clicked, close_clicked) = tab_button(
                                 ui,
-                                egui::Id::new(("tab_close", ti)),
-                                close_rect,
-                                tab_close_tex.id(),
-                                false,
+                                tab_id,
+                                tab_rect,
+                                &label,
+                                is_active,
+                                close_tex.id(),
                                 None,
                             );
 
@@ -419,7 +390,7 @@ impl PixeshApp {
                                 self.close_tab(ti);
                                 break;
                             }
-                            if tab_resp.clicked() && !close_clicked {
+                            if tab_clicked && !close_clicked {
                                 self.active_tab = ti;
                             }
                         }

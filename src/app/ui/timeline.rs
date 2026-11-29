@@ -75,14 +75,7 @@ impl PixeshApp {
                             ui.add_space(8.0);
 
                             // header
-                            ui.painter().text(
-                                Pos2::new(ui.cursor().min.x + 10.0, ui.cursor().min.y + 10.0),
-                                egui::Align2::LEFT_TOP,
-                                "Frames",
-                                egui::FontId::proportional(crate::constants::font_sz() * 1.3),
-                                crate::constants::text(),
-                            );
-                            ui.add_space("Frames".len() as f32 * crate::constants::char_w() * 1.3 + 8.0);
+                            inline_title(ui, "Frames", crate::constants::FontRole::Medium);
 
                             separator(ui);
                             ui.add_space(8.0);
@@ -90,7 +83,7 @@ impl PixeshApp {
                             // play / pause
                             ui.style_mut().text_styles.insert(
                                 egui::TextStyle::Button,
-                                egui::FontId::proportional(crate::constants::font_sz() * 1.3),
+                                crate::constants::font_id(crate::constants::FontRole::Medium),
                             );
                             let play_label = if doc.playing { "Pause" } else { "Play" };
                             if toggle_btn(ui, play_label, doc.playing) {
@@ -108,15 +101,16 @@ impl PixeshApp {
                             // fps
                             ui.style_mut().text_styles.insert(
                                 egui::TextStyle::Button,
-                                egui::FontId::proportional(crate::constants::font_sz() * 1.3),
+                                crate::constants::font_id(crate::constants::FontRole::Medium),
                             );
-                            ui.label(egui::RichText::new("FPS").size(crate::constants::font_sz()).color(crate::constants::text()));
+                            ui.label(
+                                egui::RichText::new("FPS")
+                                    .size(crate::constants::font(crate::constants::FontRole::Body))
+                                    .color(crate::constants::text()),
+                            );
                             ui.add_sized(
                                 Vec2::new(56.0, 30.0),
-                                egui::DragValue::new(&mut doc.fps)
-                                    .range(1.0..=60.0)
-                                    .speed(1.0)
-                                    .suffix(""),
+                                float_field(&mut doc.fps, 1.0, 60.0, 1.0, "", ""),
                             );
 
                             ui.add_space(10.0);
@@ -126,7 +120,7 @@ impl PixeshApp {
                             // frame counter
                             ui.label(
                                 egui::RichText::new(format!("{}/{}", doc.active_frame + 1, doc.frames))
-                                    .size(crate::constants::font_sz())
+                                    .size(crate::constants::font(crate::constants::FontRole::Body))
                                     .color(crate::constants::dim()),
                             );
 
@@ -196,7 +190,7 @@ impl PixeshApp {
                                     Pos2::new(rect.min.x + 4.0, rect.min.y + th + 2.0),
                                     egui::Align2::LEFT_TOP,
                                     &format!("{}", f + 1),
-                                    egui::FontId::proportional(crate::constants::font_sz()),
+                                    crate::constants::font_id(crate::constants::FontRole::Body),
                                     if is_active { crate::constants::accent() } else { crate::constants::dim() },
                                 );
 

@@ -5,13 +5,11 @@ use std::collections::HashMap;
 use eframe::egui::{self, Vec2};
 use crate::app::PixeshApp;
 use crate::app::lua_config::{self, Action};
-use crate::ui::WindowButton;
+use crate::ui::{list_section, shortcut_row, WindowButton};
 
 use super::fit::fitted_dialog;
 
-const BODY_FONT: f32 = 20.0;
-const ROW_FONT: f32 = 19.0;
-const ROW_H: f32 = 28.0;
+/// Column where shortcut descriptions start.
 const DESCRIPTION_X: f32 = 230.0;
 
 /// Section titles, keyed by the first action of each section in `ALL`.
@@ -100,41 +98,6 @@ fn description(action: Action) -> &'static str {
     }
 }
 
-fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(9.0);
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 24.0), egui::Sense::hover());
-    ui.painter().text(
-        rect.left_center() + Vec2::new(4.0, 0.0),
-        egui::Align2::LEFT_CENTER,
-        title,
-        egui::FontId::proportional(ROW_FONT),
-        crate::constants::dim(),
-    );
-}
-
-/// One shortcut per row: the combination on the left, its meaning on the right.
-fn shortcut_row(ui: &mut egui::Ui, keys: &str, text: &str) {
-    let (rect, _) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width(), ROW_H),
-        egui::Sense::hover(),
-    );
-    let p = ui.painter();
-    p.text(
-        rect.left_center() + Vec2::new(4.0, 0.0),
-        egui::Align2::LEFT_CENTER,
-        keys,
-        egui::FontId::proportional(ROW_FONT),
-        crate::constants::accent(),
-    );
-    p.text(
-        rect.left_center() + Vec2::new(DESCRIPTION_X, 0.0),
-        egui::Align2::LEFT_CENTER,
-        text,
-        egui::FontId::proportional(ROW_FONT),
-        crate::constants::text(),
-    );
-}
-
 impl PixeshApp {
     pub(crate) fn ui_help_dialog(&mut self, ctx: &egui::Context) {
         if !self.show_help { return; }
@@ -154,7 +117,10 @@ impl PixeshApp {
                     designed,
                     &mut offset,
                     &[WindowButton::plain("OK")],
-                    |ui, rect| {
+                    |content| {
+                        content.add_space_to_bottom(8.0);
+                        let ui = &mut *content.ui;
+                        let rect = content.rect;
                     let inner = rect.shrink2(Vec2::splat(10.0));
                     let mut child = ui.new_child(
                         egui::UiBuilder::new()
@@ -163,24 +129,24 @@ impl PixeshApp {
                     );
                     child.style_mut().text_styles.insert(
                         egui::TextStyle::Body,
-                        egui::FontId::proportional(BODY_FONT),
+                        crate::constants::font_id(crate::constants::FontRole::Body),
                     );
 
                     child.add_space(6.0);
                     child.label(
                         egui::RichText::new("Keyboard shortcuts")
-                            .size(32.0)
+                            .size(crate::constants::font(crate::constants::FontRole::Display))
                             .color(crate::constants::text()),
                     );
                     child.label(
                         egui::RichText::new("From config.lua · Enter / Esc to close")
-                            .size(17.0)
+                            .size(crate::constants::font(crate::constants::FontRole::Small))
                             .color(crate::constants::dim()),
                     );
                     child.add_space(10.0);
                     child.separator();
 
-                    let scroll_h = (child.available_height() - 8.0).max(60.0);
+                    let scroll_h = child.available_height().max(60.0);
                     egui::ScrollArea::vertical()
                         .id_salt("help_shortcuts")
                         .max_height(scroll_h)
@@ -188,18 +154,18 @@ impl PixeshApp {
                         .show(&mut child, |ui| {
                             for &action in lua_config::ALL {
                                 if let Some((_, title)) = SECTIONS.iter().find(|(a, _)| *a == action) {
-                                    section(ui, title);
+                                    list_section(ui, title);
                                 }
                                 if let Some(labels) = combos.get(&action) {
                                     for (i, keys) in labels.iter().enumerate() {
-                                        shortcut_row(ui, keys, if i == 0 { description(action) } else { "" });
+                                        shortcut_row(ui, keys, if i == 0 { description(action) } else { "" }, DESCRIPTION_X);
                                     }
                                 }
                             }
 
-                            section(ui, "Mouse & dialogs (fixed)");
+                            list_section(ui, "Mouse & dialogs (fixed)");
                             for (keys, text) in FIXED {
-                                shortcut_row(ui, keys, text);
+                                shortcut_row(ui, keys, text, DESCRIPTION_X);
                             }
                             ui.add_space(6.0);
                         });

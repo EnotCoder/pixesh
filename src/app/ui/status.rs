@@ -47,7 +47,7 @@ impl PixeshApp {
                     };
                     ui.label(
                         egui::RichText::new(format!("Tool: {}", tool_name))
-                            .size(crate::constants::font_sz())
+                            .size(crate::constants::font(crate::constants::FontRole::Body))
                             .color(crate::constants::text()),
                     );
 
@@ -56,7 +56,7 @@ impl PixeshApp {
                     // canvas size
                     ui.label(
                         egui::RichText::new(format!("Canvas: {}x{}", doc.width, doc.height))
-                            .size(crate::constants::font_sz())
+                            .size(crate::constants::font(crate::constants::FontRole::Body))
                             .color(crate::constants::text()),
                     );
 
@@ -65,7 +65,7 @@ impl PixeshApp {
                     // frame
                     ui.label(
                         egui::RichText::new(format!("Frame: {}/{}", doc.active_frame + 1, doc.frames))
-                            .size(crate::constants::font_sz())
+                            .size(crate::constants::font(crate::constants::FontRole::Body))
                             .color(crate::constants::text()),
                     );
 
@@ -75,13 +75,13 @@ impl PixeshApp {
                     if let Some((px, py)) = self.cursor_px {
                         ui.label(
                             egui::RichText::new(format!("Pos: ({}, {})", px, py))
-                                .size(crate::constants::font_sz())
+                                .size(crate::constants::font(crate::constants::FontRole::Body))
                                 .color(crate::constants::text()),
                         );
                     } else {
                         ui.label(
                             egui::RichText::new("Pos: --")
-                                .size(crate::constants::font_sz())
+                                .size(crate::constants::font(crate::constants::FontRole::Body))
                                 .color(crate::constants::dim()),
                         );
                     }
@@ -92,7 +92,7 @@ impl PixeshApp {
                     let zoom_pct = (doc.zoom * 12.5) as u32;
                     ui.label(
                         egui::RichText::new(format!("Zoom: {}%", zoom_pct))
-                            .size(crate::constants::font_sz())
+                            .size(crate::constants::font(crate::constants::FontRole::Body))
                             .color(crate::constants::text()),
                     );
 
@@ -102,7 +102,7 @@ impl PixeshApp {
                     if let Some(layer) = doc.layers.get(doc.active_layer) {
                         ui.label(
                             egui::RichText::new(format!("Layer: {}", layer.name))
-                                .size(crate::constants::font_sz())
+                                .size(crate::constants::font(crate::constants::FontRole::Body))
                                 .color(crate::constants::text()),
                         );
                     }
@@ -114,7 +114,7 @@ impl PixeshApp {
                         // brush size
                         ui.label(
                             egui::RichText::new(format!("Brush: {}", self.brush as i32))
-                                .size(crate::constants::font_sz())
+                                .size(crate::constants::font(crate::constants::FontRole::Body))
                                 .color(crate::constants::dim()),
                         );
 
@@ -124,7 +124,7 @@ impl PixeshApp {
                         if doc.unsaved {
                             ui.label(
                                 egui::RichText::new("Unsaved")
-                                    .size(crate::constants::font_sz())
+                                    .size(crate::constants::font(crate::constants::FontRole::Body))
                                     .color(crate::constants::accent()),
                             );
                         }
@@ -135,7 +135,7 @@ impl PixeshApp {
                             separator(ui);
                             ui.label(
                                 egui::RichText::new(&self.status_hint)
-                                    .size(crate::constants::font_sz())
+                                    .size(crate::constants::font(crate::constants::FontRole::Body))
                                     .color(crate::constants::accent()),
                             );
                         }

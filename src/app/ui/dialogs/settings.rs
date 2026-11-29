@@ -1,6 +1,6 @@
 use eframe::egui::{self, Vec2};
 use crate::app::PixeshApp;
-use crate::ui::{check_row, CheckLabelSide, WindowButton};
+use crate::ui::{check_row, float_slider, CheckLabelSide, WindowButton};
 
 use super::fit::fitted_dialog;
 
@@ -33,7 +33,9 @@ impl PixeshApp {
                     size,
                     &mut offset,
                     &[WindowButton::plain("OK")],
-                    |ui, rect| {
+                    |content| {
+                        let ui = &mut *content.ui;
+                        let rect = content.rect;
                 let inner = rect.shrink2(Vec2::splat(6.0));
                 let mut child_ui = ui.new_child(
                     egui::UiBuilder::new()
@@ -42,46 +44,43 @@ impl PixeshApp {
                 );
                 child_ui.style_mut().text_styles.insert(
                     egui::TextStyle::Body,
-                    egui::FontId::proportional(28.0),
+                    crate::constants::font_id(crate::constants::FontRole::Title),
                 );
                 child_ui.style_mut().text_styles.insert(
                     egui::TextStyle::Button,
-                    egui::FontId::proportional(28.0),
+                    crate::constants::font_id(crate::constants::FontRole::Title),
                 );
 
                 child_ui.add_space(6.0);
                 child_ui.vertical_centered(|ui| {
-                    ui.label(egui::RichText::new("Settings").size(32.0).color(crate::constants::text()));
+                    ui.label(egui::RichText::new("Settings").size(crate::constants::font(crate::constants::FontRole::Display)).color(crate::constants::text()));
                 });
                 child_ui.add_space(16.0);
 
                 // ── Arrow Speed ──
                 child_ui.vertical_centered(|ui| {
-                    ui.label(egui::RichText::new("Arrow Speed").size(24.0).color(crate::constants::text()));
+                    ui.label(egui::RichText::new("Arrow Speed").size(crate::constants::font(crate::constants::FontRole::Subtitle)).color(crate::constants::text()));
                 });
                 child_ui.add_space(4.0);
                 child_ui.horizontal(|ui| {
                     ui.add_space(ui.available_width() - 200.0 - crate::constants::panel_pad());
                     ui.add_sized(
                         Vec2::new(200.0, 32.0),
-                        egui::Slider::new(&mut self.arrow_speed, 1.0..=100.0)
-                            .show_value(true)
-                            .step_by(5.0),
+                        float_slider(&mut self.arrow_speed, 1.0, 100.0, 5.0, true),
                     );
                 });
                 child_ui.add_space(12.0);
 
                 // ── Zoom Speed ──
                 child_ui.vertical_centered(|ui| {
-                    ui.label(egui::RichText::new("Zoom Speed").size(24.0).color(crate::constants::text()));
+                    ui.label(egui::RichText::new("Zoom Speed").size(crate::constants::font(crate::constants::FontRole::Subtitle)).color(crate::constants::text()));
                 });
                 child_ui.add_space(4.0);
                 child_ui.horizontal(|ui| {
                     ui.add_space(ui.available_width() - 200.0 - crate::constants::panel_pad());
                     ui.add_sized(
                         Vec2::new(200.0, 32.0),
-                        egui::Slider::new(&mut self.zoom_speed, 0.005..=5.0)
-                            .show_value(true),
+                        float_slider(&mut self.zoom_speed, 0.005, 5.0, 0.0, true),
                     );
                 });
 

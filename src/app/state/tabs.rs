@@ -88,7 +88,7 @@ impl PixeshApp {
             r.center(),
             egui::Align2::CENTER_CENTER,
             label,
-            egui::FontId::proportional(32.0),
+            crate::constants::font_id(crate::constants::FontRole::Display),
             crate::constants::accent(),
         );
     }

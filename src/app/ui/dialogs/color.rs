@@ -2,6 +2,7 @@ use eframe::egui::{self, Vec2};
 
 use crate::app::state::color::{format_rgb_input, parse_rgb_input};
 use crate::app::PixeshApp;
+use crate::ui::text_field;
 
 use super::fit::fitted_dialog;
 
@@ -19,7 +20,7 @@ impl PixeshApp {
                 let field_id = egui::Id::new("color_input_field");
                 ui.memory_mut(|m| m.request_focus(field_id));
                 let size = Vec2::new(340.0, 190.0);
-                let _action = fitted_dialog(ui, "color_input_scroll", size, &mut offset, &[], |ui, rect| {
+                let _action = fitted_dialog(ui, "color_input_scroll", size, &mut offset, &[], |content| { let ui = &mut *content.ui; let rect = content.rect;
                     let mut child = ui.new_child(
                         egui::UiBuilder::new()
                             .layout(egui::Layout::top_down(egui::Align::Center))
@@ -27,12 +28,12 @@ impl PixeshApp {
                     );
                     child.style_mut().text_styles.insert(
                         egui::TextStyle::Body,
-                        egui::FontId::proportional(24.0),
+                        crate::constants::font_id(crate::constants::FontRole::Subtitle),
                     );
 
                     child.add_space(12.0);
                     child.vertical_centered(|ui| {
-                        ui.label(egui::RichText::new("RGB colour").size(28.0).color(crate::constants::text()));
+                        ui.label(egui::RichText::new("RGB colour").size(crate::constants::font(crate::constants::FontRole::Title)).color(crate::constants::text()));
                     });
                     child.add_space(12.0);
 
@@ -41,11 +42,13 @@ impl PixeshApp {
                         ui.add_space(16.0);
                         ui.add_sized(
                             Vec2::new(field_w, 38.0),
-                            egui::TextEdit::singleline(&mut self.color_input_buf)
-                                .id(field_id)
-                                .desired_width(field_w)
-                                .hint_text("r,g,b[,a] or #RRGGBB[AA]")
-                                .return_key(None),
+                            text_field(
+                                &mut self.color_input_buf,
+                                Some(field_id),
+                                field_w,
+                                "r,g,b[,a] or #RRGGBB[AA]",
+                                None,
+                            ),
                         );
                     });
 
@@ -63,12 +66,12 @@ impl PixeshApp {
                     child.add_space(8.0);
                     if let Some(err) = &self.color_input_error {
                         child.vertical_centered(|ui| {
-                            ui.label(egui::RichText::new(err).size(18.0).color(egui::Color32::RED));
+                            ui.label(egui::RichText::new(err).size(crate::constants::font(crate::constants::FontRole::Tab)).color(egui::Color32::RED));
                         });
                     } else {
                         let text = format_rgb_input(self.color);
                         child.vertical_centered(|ui| {
-                            ui.label(egui::RichText::new(text).size(18.0).color(crate::constants::text()));
+                            ui.label(egui::RichText::new(text).size(crate::constants::font(crate::constants::FontRole::Tab)).color(crate::constants::text()));
                         });
                     }
 
@@ -76,7 +79,7 @@ impl PixeshApp {
                     child.vertical_centered(|ui| {
                         ui.label(
                             egui::RichText::new("Enter / Esc to close - no history entry")
-                                .size(16.0)
+                                .size(crate::constants::font(crate::constants::FontRole::Fine))
                                 .color(egui::Color32::GRAY),
                         );
                     });

@@ -19,7 +19,9 @@ impl PixeshApp {
                     size,
                     &mut offset,
                     &[WindowButton::plain("Save"), WindowButton::plain("Cancel")],
-                    |ui, rect| {
+                    |content| {
+                        let ui = &mut *content.ui;
+                        let rect = content.rect;
                 let pad = 10.0;
                 let btn_h = 44.0;
 
@@ -38,10 +40,10 @@ impl PixeshApp {
                 };
                 let folder_text = format!("Folder: {}", display);
 
-                let body_font = egui::FontId::proportional(28.0);
-                let title_font = egui::FontId::proportional(32.0);
-                let small_font = egui::FontId::proportional(22.0);
-                let toggle_font = egui::FontId::proportional(18.0);
+                let body_font = crate::constants::font_id(crate::constants::FontRole::Title);
+                let title_font = crate::constants::font_id(crate::constants::FontRole::Display);
+                let small_font = crate::constants::font_id(crate::constants::FontRole::Label);
+                let toggle_font = crate::constants::font_id(crate::constants::FontRole::Tab);
 
                 {
                     let p = ui.painter();
@@ -96,7 +98,10 @@ impl PixeshApp {
                     egui::pos2(file_edit_x, rect.min.y + 116.0),
                     Vec2::new(file_edit_w, btn_h),
                 );
-                ui.put(file_edit_rect, egui::TextEdit::singleline(&mut self.docs[i].export_name).desired_width(file_edit_w));
+                ui.put(
+                    file_edit_rect,
+                    text_field(&mut self.docs[i].export_name, None, file_edit_w, "", None),
+                );
 
                 #[cfg(feature = "rfd")]
                 {
@@ -109,7 +114,7 @@ impl PixeshApp {
                         egui::Id::new("export_dot"),
                         dot_btn_rect,
                         "...",
-                        28.0,
+                        crate::constants::font(crate::constants::FontRole::Title),
                         false,
                         false,
                         None,

@@ -19,7 +19,9 @@ impl PixeshApp {
                     size,
                     &mut offset,
                     &[WindowButton::plain("Apply"), WindowButton::plain("Cancel")],
-                    |ui, rect| {
+                    |content| {
+                        let ui = &mut *content.ui;
+                        let rect = content.rect;
                 let mut child_ui = ui.new_child(
                     egui::UiBuilder::new()
                         .layout(egui::Layout::top_down(egui::Align::Center))
@@ -27,16 +29,16 @@ impl PixeshApp {
                 );
                 child_ui.style_mut().text_styles.insert(
                     egui::TextStyle::Body,
-                    egui::FontId::proportional(28.0),
+                    crate::constants::font_id(crate::constants::FontRole::Title),
                 );
                 child_ui.style_mut().text_styles.insert(
                     egui::TextStyle::Button,
-                    egui::FontId::proportional(28.0),
+                    crate::constants::font_id(crate::constants::FontRole::Title),
                 );
 
                 child_ui.add_space(8.0);
                 child_ui.vertical_centered(|ui| {
-                    ui.label(egui::RichText::new("Resize Canvas").size(32.0).color(crate::constants::text()));
+                    ui.label(egui::RichText::new("Resize Canvas").size(crate::constants::font(crate::constants::FontRole::Display)).color(crate::constants::text()));
                 });
 
                 child_ui.add_space(20.0);
@@ -44,21 +46,13 @@ impl PixeshApp {
                 let prev_h = self.resize_h as i32;
                 child_ui.vertical_centered(|ui| {
                     let mut w = self.resize_w as i32;
-                    ui.add(
-                        egui::DragValue::new(&mut w)
-                            .range(1..=crate::constants::max_side())
-                            .prefix("W: "),
-                    );
+                    ui.add(int_field(&mut w, 1, crate::constants::max_side(), "W: ", ""));
                     self.resize_w = w as f32;
                 });
                 child_ui.add_space(12.0);
                 child_ui.vertical_centered(|ui| {
                     let mut h = self.resize_h as i32;
-                    ui.add(
-                        egui::DragValue::new(&mut h)
-                            .range(1..=crate::constants::max_side())
-                            .prefix("H: "),
-                    );
+                    ui.add(int_field(&mut h, 1, crate::constants::max_side(), "H: ", ""));
                     self.resize_h = h as f32;
                 });
                 child_ui.add_space(10.0);

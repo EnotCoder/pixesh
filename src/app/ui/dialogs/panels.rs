@@ -1,7 +1,7 @@
 use eframe::egui::{self, Stroke, Vec2};
 use crate::app::PixeshApp;
 use crate::constants::*;
-use crate::ui::{check_row, WindowButton, CheckLabelSide};
+use crate::ui::{check_row, hint_text, WindowButton, CheckLabelSide};
 
 use super::fit::fitted_dialog;
 
@@ -25,7 +25,10 @@ impl PixeshApp {
                     size,
                     &mut offset,
                     &[WindowButton::plain("OK")],
-                    |ui, rect| {
+                    |content| {
+                        let hint_rect = content.reserve_bottom(22.0);
+                        let ui = &mut *content.ui;
+                        let rect = content.rect;
                 let inner = rect.shrink2(Vec2::splat(6.0));
                 let mut child_ui = ui.new_child(
                     egui::UiBuilder::new()
@@ -34,15 +37,15 @@ impl PixeshApp {
                 );
                 child_ui.style_mut().text_styles.insert(
                     egui::TextStyle::Body,
-                    egui::FontId::proportional(28.0),
+                    crate::constants::font_id(crate::constants::FontRole::Title),
                 );
                 child_ui.style_mut().text_styles.insert(
                     egui::TextStyle::Button,
-                    egui::FontId::proportional(28.0),
+                    crate::constants::font_id(crate::constants::FontRole::Title),
                 );
                 child_ui.add_space(6.0);
                 child_ui.vertical_centered(|ui| {
-                    ui.label(egui::RichText::new("Panels").size(32.0).color(crate::constants::text()));
+                    ui.label(egui::RichText::new("Panels").size(crate::constants::font(crate::constants::FontRole::Display)).color(crate::constants::text()));
                 });
                 child_ui.add_space(20.0);
                 child_ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
@@ -107,16 +110,14 @@ impl PixeshApp {
                     self.panels_dialog_sel = sel;
                 });
 
-                // The OK button now lives in the shared bottom bar; leave just
-                // enough room for the hint above it.
-                child_ui.add_space((child_ui.available_height() - 22.0).max(0.0));
-                child_ui.vertical_centered(|ui| {
-                    ui.label(
-                        egui::RichText::new("↑ ↓ select · Enter toggle · Esc close")
-                            .size(14.0)
-                            .color(crate::constants::dim()),
-                    );
-                });
+                // The OK button lives in the shared bottom bar; the hint gets its
+                // own reserved strip just above it.
+                hint_text(
+                    ui,
+                    hint_rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    "↑ ↓ select · Enter toggle · Esc close",
+                );
                 },
                 );
                 if action == Some(0) {
