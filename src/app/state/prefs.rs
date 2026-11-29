@@ -14,8 +14,8 @@ impl PixeshApp {
 
     /// Snapshot of the persisted state. The list is deliberately short: only
     /// things that make sense to remember between launches belong here.
-    /// Dialog flags (show_resize/show_export/show_settings/show_panels/
-    /// show_text/show_effects/show_quit_dialog) do NOT go here — otherwise a
+    /// Dialog flags (show_resize/show_export/show_settings/show_help/
+    /// show_panels/show_text/show_effects/show_quit_dialog) do NOT go here — otherwise a
     /// dialog would pop up on startup and a "closed window" would reopen itself.
     #[cfg_attr(not(feature = "persistence"), allow(dead_code))]
     pub(crate) fn prefs(&self) -> config::Prefs {
@@ -84,6 +84,7 @@ impl PixeshApp {
         self.show_export = false;
         self.show_panels = false;
         self.show_settings = false;
+        self.show_help = false;
         self.show_quit_dialog = false;
         self.show_effects = false;
         self.show_text = false;

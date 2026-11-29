@@ -144,6 +144,7 @@ impl PixeshApp {
             }
             Action::Panels => self.show_panels = !self.show_panels,
             Action::Settings => self.show_settings = !self.show_settings,
+            Action::Help => self.show_help = !self.show_help,
             Action::Scale => {
                 let tab = self.active_tab;
                 self.scale_w = self.docs[tab].width as f32;
@@ -276,6 +277,7 @@ impl PixeshApp {
                     self.show_export = false;
                     self.show_panels = false;
                     self.show_settings = false;
+                    self.show_help = false;
                     self.show_scale = false;
                     self.show_quit_dialog = false;
                     self.show_clear_confirm = false;
@@ -543,6 +545,30 @@ mod tests {
         press(&mut app, Key::D, Modifiers::CTRL | Modifiers::SHIFT);
         assert!(app.docs[1].sel.is_none(), "Ctrl+Shift+D должен снимать выделение");
         assert_eq!(app.docs.len(), 2, "Ctrl+Shift+D не должен закрывать вкладку");
+    }
+
+    #[test]
+    fn ctrl_shift_h_opens_help_and_ctrl_h_still_opens_settings() {
+        let mut app = PixeshApp::new();
+        app.show_welcome = false;
+
+        press(&mut app, Key::H, Modifiers::CTRL | Modifiers::SHIFT);
+        assert!(app.show_help, "Ctrl+Shift+H должен открывать справку");
+        assert!(!app.show_settings, "Ctrl+Shift+H не должен открывать настройки");
+
+        app.show_help = false;
+        press(&mut app, Key::H, Modifiers::CTRL);
+        assert!(app.show_settings, "Ctrl+H должен остаться настройкам");
+        assert!(!app.show_help, "Ctrl+H не должен открывать справку");
+    }
+
+    #[test]
+    fn escape_closes_the_help_dialog() {
+        let mut app = PixeshApp::new();
+        app.show_welcome = false;
+        app.show_help = true;
+        press(&mut app, Key::Escape, Modifiers::NONE);
+        assert!(!app.show_help);
     }
 
     #[test]

@@ -88,6 +88,8 @@ pub struct PixeshApp {
     /// Row currently selected in the panels dialog (keyboard navigation).
     pub(crate) panels_dialog_sel: usize,
     pub(crate) show_settings: bool,
+    /// Ctrl+Shift+H: in-app reference of every keyboard shortcut.
+    pub(crate) show_help: bool,
     pub(crate) show_top_panel: bool,
     pub(crate) show_right_panel: bool,
     pub(crate) show_status_bar: bool,
@@ -197,6 +199,7 @@ impl PixeshApp {
             show_export: false, export_scale: 1, export_bg: ExportBg::Transparent,
             export_layers: false, export_sheet: false,
             show_panels: false, panels_dialog_sel: 0, show_settings: false,
+            show_help: false,
             show_top_panel: prefs.show_top_panel,
             show_right_panel: prefs.show_right_panel,
             show_status_bar: prefs.show_status_bar,

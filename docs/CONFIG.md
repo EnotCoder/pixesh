@@ -59,6 +59,7 @@ cannot be changed from Lua:
 | `resize` | `Ctrl+R` | DialogFree | Resize dialog |
 | `panels` | `Ctrl+W` | DialogFree | Panels dialog |
 | `settings` | `Ctrl+H` | DialogFree | Settings dialog |
+| `help` | `Ctrl+Shift+H` | DialogFree | Shortcut reference dialog |
 | `scale` | `Ctrl+I` | DialogFree | Scale dialog |
 | `effects` | `Ctrl+Shift+E` | Global | Effects panel |
 | `new_tab` | `Ctrl+N` | Clean | New blank tab |

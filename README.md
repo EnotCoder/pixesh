@@ -55,6 +55,8 @@ pixesh --version
 - **History** — undo / redo, up to 50 steps
 - **Settings** — arrow-pan speed, zoom speed, falling snow and whether the
   welcome window appears at startup
+- **Shortcut reference** — `Ctrl+Shift+H` opens every current key binding in a
+  scrollable in-app dialog
 - **Lua config** — remap every shortcut, change theme colours, the 1–9 palette
   and layout/tool constants in a plain text file, reload with `Ctrl+Shift+R`
 
@@ -89,6 +91,7 @@ pixesh --version
 | `Ctrl+Shift+E` | Effects panel |
 | `Ctrl+Shift+F` | Flatten layers |
 | `Ctrl+H` | Settings dialog |
+| `Ctrl+Shift+H` | Shortcut reference: all key bindings in one scrollable window |
 | `Ctrl+N` / `Ctrl+D` | New blank tab / close the active tab (like the tab bar `+` and `×`) |
 | `Ctrl+Shift+D` | Deselect |
 | `Ctrl+K` | Enter a colour live from the keyboard: `r,g,b[,a]` or `#RRGGBB[AA]`; `Enter`/`Esc` close. No undo/history entry |

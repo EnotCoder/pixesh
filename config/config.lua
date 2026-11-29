@@ -68,6 +68,7 @@ keys = {
     resize          = "Ctrl+R",
     panels          = "Ctrl+W",
     settings        = "Ctrl+H",
+    help            = "Ctrl+Shift+H", -- shortcut reference
     scale           = "Ctrl+I",
     effects         = "Ctrl+Shift+E",
     new_tab         = "Ctrl+N",

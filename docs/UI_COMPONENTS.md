@@ -355,6 +355,13 @@ Export behaviour:
   flakes falling over the canvas.
 - OK button; `Enter` and `Escape` close it.
 
+### Shortcut reference — 760 × 620
+
+Opened with `Ctrl+Shift+H` (`help` in `config.lua`). Scrollable, two-column
+table of every action bound in the live Lua config — including user overrides
+and multiple combinations per action — with a fixed section for mouse and
+dialog-local input. Enter, Esc and OK close it.
+
 ### Add Text — 340 × 240
 
 - Title “Add Text”.
@@ -415,6 +422,7 @@ zoom, arrow panning and the Alt eyedropper are fixed by the widgets themselves.
 | `Ctrl+L` / `Ctrl+Shift+L` | Add / remove the active layer immediately (does not commit a floating paste or transform) |
 | `Ctrl+W` | Panels dialog: arrows select a panel row, `Enter` toggles it, `Esc` closes |
 | `Ctrl+H` | Settings dialog |
+| `Ctrl+Shift+H` | Shortcut reference: every configured binding in one scrollable dialog |
 | `Ctrl+Shift+E` | Toggle the effects panel |
 | `Ctrl+Shift+F` | Flatten layers |
 | `Ctrl+N` / `Ctrl+D` | New blank tab / close the active tab (same as the tab bar buttons) |

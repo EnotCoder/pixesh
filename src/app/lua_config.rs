@@ -66,12 +66,25 @@ pub(crate) struct KeyCombo {
     pub key: Key,
 }
 
+impl KeyCombo {
+    /// Human-readable form for the in-app shortcut reference, e.g. `Ctrl+Shift+H`.
+    pub(crate) fn label(&self) -> String {
+        let mut out = String::new();
+        if self.modifiers.ctrl { out.push_str("Ctrl+"); }
+        if self.modifiers.shift { out.push_str("Shift+"); }
+        if self.modifiers.alt { out.push_str("Alt+"); }
+        if self.modifiers.mac_cmd { out.push_str("Cmd+"); }
+        out.push_str(self.key.symbol_or_name());
+        out
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Action {
     Undo, Redo,
     BrushUp, BrushDown,
     AddLayer, RemoveLayer,
-    Export, Resize, Panels, Settings, Scale, Effects,
+    Export, Resize, Panels, Settings, Help, Scale, Effects,
     NewTab, ColorInput, OpenFile, NextTab,
     ToolBrush, ToolEraser, ToolFill, ToolSelect, ToolMove, ToolText,
     ToggleGrid,
@@ -102,6 +115,7 @@ impl Action {
             Self::Resize => "resize",
             Self::Panels => "panels",
             Self::Settings => "settings",
+            Self::Help => "help",
             Self::Scale => "scale",
             Self::Effects => "effects",
             Self::NewTab => "new_tab",
@@ -167,7 +181,7 @@ impl Action {
             | Self::NewTab | Self::ColorInput | Self::Deselect | Self::CloseTab
             | Self::SelectAll | Self::CommitOrCrop | Self::CopyClipboard
             | Self::PasteClipboard | Self::ReloadConfig => Guard::Clean,
-            Self::Export | Self::Resize | Self::Panels | Self::Settings
+            Self::Export | Self::Resize | Self::Panels | Self::Settings | Self::Help
             | Self::Scale | Self::OpenFile | Self::Flatten => Guard::DialogFree,
             Self::ToolBrush | Self::ToolEraser | Self::ToolFill | Self::ToolSelect
             | Self::ToolMove | Self::ToolText | Self::ToggleGrid
@@ -181,10 +195,11 @@ impl Action {
     }
 }
 
-const ALL: &[Action] = &[
+/// All configurable actions, in the order used by the in-app shortcut reference.
+pub(crate) const ALL: &[Action] = &[
     Action::Undo, Action::Redo, Action::BrushUp, Action::BrushDown,
     Action::AddLayer, Action::RemoveLayer, Action::Export, Action::Resize,
-    Action::Panels, Action::Settings, Action::Scale, Action::Effects,
+    Action::Panels, Action::Settings, Action::Help, Action::Scale, Action::Effects,
     Action::NewTab, Action::ColorInput, Action::OpenFile, Action::NextTab,
     Action::ToolBrush, Action::ToolEraser, Action::ToolFill, Action::ToolSelect,
     Action::ToolMove, Action::ToolText, Action::ToggleGrid,
@@ -628,6 +643,13 @@ mod tests {
         for action in ALL {
             assert!(cfg.keys.contains_key(action), "missing binding for {}", action.name());
         }
+    }
+
+    #[test]
+    fn help_shortcut_does_not_take_the_settings_binding() {
+        let cfg = Config::default();
+        assert_eq!(cfg.keys[&Action::Help], vec![parse_combo("Ctrl+Shift+H").unwrap()]);
+        assert_eq!(cfg.keys[&Action::Settings], vec![parse_combo("Ctrl+H").unwrap()]);
     }
 
     #[test]

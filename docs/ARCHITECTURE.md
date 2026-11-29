@@ -77,6 +77,7 @@ pixesh/
 │               ├── mod.rs       — dialog dispatch
 │               ├── effects.rs   — effects panel
 │               ├── export.rs    — PNG export dialog
+│               ├── help.rs      — shortcut reference (live Lua bindings)
 │               ├── panels.rs    — panel visibility dialog
 │               ├── resize.rs    — canvas resize dialog
 │               ├── scale.rs     — image scale dialog

@@ -210,6 +210,7 @@ fn dialogs_never_restore() {
     first.show_export = true;
     first.show_panels = true;
     first.show_settings = true;
+    first.show_help = true;
     first.show_quit_dialog = true;
     first.show_effects = true;
     first.show_text = true;
@@ -222,7 +223,7 @@ fn dialogs_never_restore() {
     second.load_prefs(Some(&store));
 
     assert!(!second.show_resize && !second.show_scale && !second.show_export);
-    assert!(!second.show_panels && !second.show_settings && !second.show_quit_dialog);
+    assert!(!second.show_panels && !second.show_settings && !second.show_help && !second.show_quit_dialog);
     assert!(!second.show_effects && !second.show_text);
     assert!(!second.show_color_input);
     assert!(second.color_input_buf.is_empty());
