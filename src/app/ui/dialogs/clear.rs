@@ -3,15 +3,15 @@ use eframe::egui::{self, Stroke, Vec2};
 use crate::app::PixeshApp;
 use crate::ui::btn_min_w;
 
+use super::dialog_drag;
+
 impl PixeshApp {
     /// Mirrors the quit confirmation (`state/update.rs`): same 260 × 260 frame,
     /// same fade/scale animation and the same `btn_min_w` action buttons.
     pub(crate) fn ui_clear_confirm_dialog(&mut self, ctx: &egui::Context) {
         if !self.show_clear_confirm { return; }
-        egui::Area::new("clear_confirm_dialog".into())
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
+        let (area, mut offset) = self.dialog_area("clear_confirm_dialog");
+        area.show(ctx, |ui| {
                 let size = Vec2::splat(260.0);
 
                 let t = ui.ctx().animate_bool(
@@ -28,6 +28,7 @@ impl PixeshApp {
 
                 p.rect_filled(rect, 0.0, bg);
                 p.rect_stroke(rect, 0.0, Stroke::new(4.0_f32, brd), egui::StrokeKind::Outside);
+                dialog_drag(ui, rect, "clear_confirm_dialog", &mut offset);
                 let mut child = ui.new_child(
                     egui::UiBuilder::new()
                         .layout(egui::Layout::top_down(egui::Align::Center))
@@ -62,6 +63,7 @@ impl PixeshApp {
                         self.show_clear_confirm = false;
                     }
                 });
-            });
+        });
+        self.end_dialog_area("clear_confirm_dialog", offset);
     }
 }

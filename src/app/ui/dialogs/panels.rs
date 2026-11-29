@@ -15,12 +15,10 @@ const ROWS: [(PanelId, &str, &str); 4] = [
 impl PixeshApp {
     pub(crate) fn ui_panels_dialog(&mut self, ctx: &egui::Context) {
         if !self.show_panels { return; }
-        egui::Area::new("panels_dialog".into())
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
+        let (area, mut offset) = self.dialog_area("panels_dialog");
+        area.show(ctx, |ui| {
                 let size = Vec2::new(250.0, 320.0);
-                fitted_dialog(ui, "panels_scroll", size, |ui, rect| {
+                fitted_dialog(ui, "panels_scroll", size, &mut offset, |ui, rect| {
                 let inner = rect.shrink2(Vec2::splat(6.0));
                 let mut child_ui = ui.new_child(
                     egui::UiBuilder::new()
@@ -140,6 +138,7 @@ impl PixeshApp {
                     self.show_panels = false;
                 }
                 });
-            });
+        });
+        self.end_dialog_area("panels_dialog", offset);
     }
 }

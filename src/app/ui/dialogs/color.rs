@@ -12,16 +12,14 @@ impl PixeshApp {
     pub(crate) fn ui_color_input_dialog(&mut self, ctx: &egui::Context) {
         if !self.show_color_input { return; }
 
-        egui::Area::new("color_input_dialog".into())
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
+        let (area, mut offset) = self.dialog_area("color_input_dialog");
+        area.show(ctx, |ui| {
                 // egui 0.31 has no TextEdit::auto_focus; request focus on our
                 // explicit id instead so typing works as soon as Ctrl+K opens.
                 let field_id = egui::Id::new("color_input_field");
                 ui.memory_mut(|m| m.request_focus(field_id));
                 let size = Vec2::new(340.0, 190.0);
-                fitted_dialog(ui, "color_input_scroll", size, |ui, rect| {
+                fitted_dialog(ui, "color_input_scroll", size, &mut offset, |ui, rect| {
                     let mut child = ui.new_child(
                         egui::UiBuilder::new()
                             .layout(egui::Layout::top_down(egui::Align::Center))
@@ -92,6 +90,7 @@ impl PixeshApp {
                         self.color_input_error = None;
                     }
                 });
-            });
+        });
+        self.end_dialog_area("color_input_dialog", offset);
     }
 }

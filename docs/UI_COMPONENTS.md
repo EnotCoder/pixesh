@@ -285,7 +285,9 @@ While a dialog is open, canvas tool dispatch and wheel zoom are suppressed.
 All dialogs are `egui::Area`s anchored to the screen centre, rendered in
 `Order::Foreground`, with a `PANEL` fill and a 4 px `BORDER` outline. They are
 modal in practice: `dialog_open()` blocks canvas interaction, wheel zoom and
-most shortcuts.
+most shortcuts. Grab the top strip of a dialog to move it; the cursor changes
+to a move icon and the offset is clamped so the frame stays on screen. Moved
+positions last for the session and reset when preferences are loaded.
 
 ### Welcome — 440 × 500
 

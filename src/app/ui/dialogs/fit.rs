@@ -6,6 +6,36 @@ use eframe::egui::{self, Rect, Sense, Stroke, Vec2};
 /// Margin kept free around a dialog, split between both sides.
 const DIALOG_MARGIN: f32 = 16.0;
 
+/// Height of the strip at the top of every dialog that can be grabbed to
+/// move the window. It sits under the title text painted by each dialog.
+const DRAG_STRIP_H: f32 = 34.0;
+
+/// Makes the top of a dialog draggable. `offset` is the Area's offset from the
+/// screen centre and is clamped so the frame cannot leave the window.
+pub(crate) fn dialog_drag(ui: &mut egui::Ui, frame: Rect, id_salt: &str, offset: &mut Vec2) {
+    let limit = ((ui.ctx().screen_rect().size() - frame.size()) * 0.5
+        - Vec2::splat(8.0)).max(Vec2::ZERO);
+    offset.x = offset.x.clamp(-limit.x, limit.x);
+    offset.y = offset.y.clamp(-limit.y, limit.y);
+
+    let strip = Rect::from_min_size(
+        frame.min,
+        Vec2::new(frame.width(), DRAG_STRIP_H.min(frame.height())),
+    );
+    let resp = ui.interact(strip, egui::Id::new((id_salt, "dialog_drag")), Sense::drag());
+    if resp.hovered() || resp.dragged() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Move);
+        let hover = crate::constants::hover();
+        let tint = egui::Color32::from_rgba_unmultiplied(hover.r(), hover.g(), hover.b(), 70);
+        ui.painter().rect_filled(strip, 0.0, tint);
+    }
+    if resp.dragged() {
+        *offset += resp.drag_delta();
+        offset.x = offset.x.clamp(-limit.x, limit.x);
+        offset.y = offset.y.clamp(-limit.y, limit.y);
+    }
+}
+
 /// Largest frame a dialog of `designed` size can use inside the window.
 fn fitted_size(ctx: &egui::Context, designed: Vec2) -> Vec2 {
     let screen = ctx.screen_rect().size();
@@ -24,6 +54,7 @@ pub(crate) fn fitted_dialog(
     ui: &mut egui::Ui,
     id_salt: &str,
     designed: Vec2,
+    offset: &mut Vec2,
     body: impl FnOnce(&mut egui::Ui, Rect),
 ) {
     let viewport = fitted_size(ui.ctx(), designed);
@@ -37,13 +68,15 @@ pub(crate) fn fitted_dialog(
         Stroke::new(4.0_f32, crate::constants::border()),
         egui::StrokeKind::Outside,
     );
-
     let need_x = viewport.x + 0.5 < designed.x;
     let need_y = viewport.y + 0.5 < designed.y;
 
     // When everything fits, the content is exactly the frame.
     if !need_x && !need_y {
         body(ui, frame);
+        // Register the drag strip after the body so it sits above any widgets
+        // (notably the ScrollArea) that also sense dragging.
+        dialog_drag(ui, frame, id_salt, offset);
         return;
     }
 
@@ -71,4 +104,5 @@ pub(crate) fn fitted_dialog(
             .auto_shrink([false, false])
             .show(&mut area, draw);
     }
+    dialog_drag(ui, frame, id_salt, offset);
 }

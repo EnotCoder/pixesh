@@ -29,11 +29,9 @@ impl PixeshApp {
         let font = 1.0;
         let sz = 21.0 * font;
 
-        egui::Area::new("effects_panel".into())
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
-                fitted_dialog(ui, "effects_scroll", size, |ui, rect| {
+        let (area, mut offset) = self.dialog_area("effects_panel");
+        area.show(ctx, |ui| {
+                fitted_dialog(ui, "effects_scroll", size, &mut offset, |ui, rect| {
                 let pad = 10.0;
                 let body = rect.shrink2(Vec2::splat(pad));
                 let mut ui2 = ui.new_child(
@@ -216,7 +214,8 @@ impl PixeshApp {
                     }
                 });
                 });
-            });
+        });
+        self.end_dialog_area("effects_panel", offset);
 
         // Compute preview after rendering when parameters are up-to-date
         self.update_effect_preview(ctx, tab);

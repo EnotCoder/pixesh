@@ -35,12 +35,10 @@ fn toggle_row(ui: &mut egui::Ui, id: &str, label: &str, value: bool) -> bool {
 impl PixeshApp {
     pub(crate) fn ui_settings_dialog(&mut self, ctx: &egui::Context) {
         if !self.show_settings { return; }
-        egui::Area::new("settings_dialog".into())
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
+        let (area, mut offset) = self.dialog_area("settings_dialog");
+        area.show(ctx, |ui| {
                 let size = Vec2::new(300.0, 440.0);
-                fitted_dialog(ui, "settings_scroll", size, |ui, rect| {
+                fitted_dialog(ui, "settings_scroll", size, &mut offset, |ui, rect| {
                 let inner = rect.shrink2(Vec2::splat(6.0));
                 let mut child_ui = ui.new_child(
                     egui::UiBuilder::new()
@@ -136,6 +134,7 @@ impl PixeshApp {
                     self.show_settings = false;
                 }
                 });
-            });
+        });
+        self.end_dialog_area("settings_dialog", offset);
     }
 }

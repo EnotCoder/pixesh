@@ -144,12 +144,10 @@ impl PixeshApp {
             combos.entry(action).or_default().push(combo.label());
         }
 
-        egui::Area::new("help_dialog".into())
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
+        let (area, mut offset) = self.dialog_area("help_dialog");
+        area.show(ctx, |ui| {
                 let designed = Vec2::new(760.0, 620.0);
-                fitted_dialog(ui, "help_scroll", designed, |ui, rect| {
+                fitted_dialog(ui, "help_scroll", designed, &mut offset, |ui, rect| {
                     let inner = rect.shrink2(Vec2::splat(10.0));
                     let mut child = ui.new_child(
                         egui::UiBuilder::new()
@@ -231,7 +229,8 @@ impl PixeshApp {
                     );
                     if btn.clicked() { self.show_help = false; }
                 });
-            });
+        });
+        self.end_dialog_area("help_dialog", offset);
     }
 }
 

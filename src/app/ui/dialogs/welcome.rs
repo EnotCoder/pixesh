@@ -71,12 +71,10 @@ fn section_label(ui: &egui::Ui, p: &egui::Painter, rect: Rect, y: f32, text: &st
 impl PixeshApp {
     pub(crate) fn ui_welcome_dialog(&mut self, ctx: &egui::Context) {
         if !self.show_welcome { return; }
-        egui::Area::new("welcome_dialog".into())
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
+        let (area, mut offset) = self.dialog_area("welcome_dialog");
+        area.show(ctx, |ui| {
                 let size = Vec2::new(440.0, 500.0);
-                fitted_dialog(ui, "welcome_scroll", size, |ui, rect| {
+                fitted_dialog(ui, "welcome_scroll", size, &mut offset, |ui, rect| {
                     let p = ui.painter();
                     let pad = 20.0;
                     let content_w = rect.width() - pad * 2.0;
@@ -331,7 +329,8 @@ impl PixeshApp {
                         self.show_welcome = false;
                     }
                 });
-            });
+        });
+        self.end_dialog_area("welcome_dialog", offset);
     }
 
     fn new_tab(&mut self, mut doc: Document) {

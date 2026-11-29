@@ -9,12 +9,10 @@ impl PixeshApp {
     pub(crate) fn ui_export_dialog(&mut self, ctx: &egui::Context) {
         if !self.show_export { return; }
         let i = self.active_tab;
-        egui::Area::new("export_dialog".into())
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
+        let (area, mut offset) = self.dialog_area("export_dialog");
+        area.show(ctx, |ui| {
                 let size = Vec2::new(380.0, 484.0);
-                fitted_dialog(ui, "export_scroll", size, |ui, rect| {
+                fitted_dialog(ui, "export_scroll", size, &mut offset, |ui, rect| {
                 let pad = 10.0;
                 let btn_h = 44.0;
 
@@ -283,6 +281,7 @@ impl PixeshApp {
                     self.show_export = false;
                 }
                 });
-            });
+        });
+        self.end_dialog_area("export_dialog", offset);
     }
 }

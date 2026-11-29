@@ -78,7 +78,8 @@ impl PixeshApp {
             .map(|c| Color32::from_rgba_unmultiplied(c[0], c[1], c[2], c[3]))
             .collect();
 
-        // dialogs must all start closed
+        // dialogs must all start closed and centred
+        self.dialog_offsets.clear();
         self.show_resize = false;
         self.show_scale = false;
         self.show_export = false;

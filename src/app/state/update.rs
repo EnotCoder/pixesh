@@ -1,5 +1,6 @@
 use eframe::egui::{self, Stroke, Vec2};
 
+use crate::app::ui::dialogs::dialog_drag;
 use crate::ui::{apply_style, btn_min_w};
 
 use crate::constants::*;
@@ -61,10 +62,8 @@ impl eframe::App for PixeshApp {
             self.close_handled = false;
         }
         if self.show_quit_dialog {
-            egui::Area::new("quit_dialog".into())
-                .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-                .order(egui::Order::Foreground)
-                .show(ctx, |ui| {
+            let (area, mut offset) = self.dialog_area("quit_dialog");
+            area.show(ctx, |ui| {
                     let size = Vec2::splat(260.0);
 
                     let t = ui.ctx().animate_bool(ui.make_persistent_id("quit_anim"), self.show_quit_dialog);
@@ -79,6 +78,7 @@ impl eframe::App for PixeshApp {
 
                     p.rect_filled(rect, 0.0, bg);
                     p.rect_stroke(rect, 0.0, Stroke::new(4.0_f32, brd), egui::StrokeKind::Outside);
+                    dialog_drag(ui, rect, "quit_dialog", &mut offset);
                     let mut child = ui.new_child(
                         egui::UiBuilder::new()
                             .layout(egui::Layout::top_down(egui::Align::Center))
@@ -109,6 +109,7 @@ impl eframe::App for PixeshApp {
                         }
                     });
                 });
+            self.end_dialog_area("quit_dialog", offset);
         }
     }
 }

@@ -10,12 +10,10 @@ impl PixeshApp {
         if !self.show_text { return; }
         let i = self.active_tab;
 
-        egui::Area::new("text_dialog".into())
-            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
+        let (area, mut offset) = self.dialog_area("text_dialog");
+        area.show(ctx, |ui| {
                 let size = Vec2::new(340.0, 240.0);
-                fitted_dialog(ui, "text_scroll", size, |ui, rect| {
+                fitted_dialog(ui, "text_scroll", size, &mut offset, |ui, rect| {
                 let mut child_ui = ui.new_child(
                     egui::UiBuilder::new()
                         .layout(egui::Layout::top_down(egui::Align::Center))
@@ -113,6 +111,7 @@ impl PixeshApp {
                     self.text_cursor = None;
                 }
                 });
-            });
+        });
+        self.end_dialog_area("text_dialog", offset);
     }
 }

@@ -10,6 +10,8 @@ pub(crate) mod update;
 #[cfg(all(test, feature = "persistence"))]
 mod tests;
 
+use std::collections::HashMap;
+
 use eframe::egui::{self, Color32};
 
 use crate::app::document::clipboard::Clipboard;
@@ -31,6 +33,9 @@ pub struct PixeshApp {
     /// Visible canvas area from the previous frame. Wheel zoom only applies
     /// here, so scrolling a panel does not also zoom the canvas.
     pub(crate) canvas_rect: egui::Rect,
+    /// How far each dialog was dragged from the screen centre. Session-only:
+    /// a new launch always opens dialogs centred again.
+    pub(crate) dialog_offsets: HashMap<&'static str, egui::Vec2>,
 
     pub(crate) color: Color32,
     pub(crate) hsv_h: f32,
@@ -176,6 +181,7 @@ impl PixeshApp {
             clipboard: Clipboard::default(),
             tab_bar_last_active: None,
             canvas_rect: egui::Rect::NOTHING,
+            dialog_offsets: HashMap::new(),
             color: Color32::BLACK,
             hsv_h: 0.0, hsv_s: 0.0, hsv_v: 0.0,
             rgb_r: 0.0, rgb_g: 0.0, rgb_b: 0.0, rgb_a: 255.0,

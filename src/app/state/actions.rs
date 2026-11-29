@@ -15,6 +15,21 @@ impl PixeshApp {
             || self.show_color_input || self.show_effects
     }
 
+    /// Current drag offset of a dialog, relative to the screen centre.
+    pub(crate) fn dialog_offset(&self, id: &'static str) -> egui::Vec2 {
+        self.dialog_offsets.get(id).copied().unwrap_or_default()
+    }
+
+    /// Remember a dragged position for this session; a centred dialog needs
+    /// no entry at all.
+    pub(crate) fn set_dialog_offset(&mut self, id: &'static str, offset: egui::Vec2) {
+        if offset == egui::Vec2::ZERO {
+            self.dialog_offsets.remove(id);
+        } else {
+            self.dialog_offsets.insert(id, offset);
+        }
+    }
+
     /// Show a message in the status bar for a couple of seconds.
     pub(crate) fn hint(&mut self, msg: impl Into<String>) {
         self.status_hint = msg.into();

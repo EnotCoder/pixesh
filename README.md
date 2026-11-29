@@ -57,6 +57,8 @@ pixesh --version
   welcome window appears at startup
 - **Shortcut reference** — `Ctrl+Shift+H` opens every current key binding in a
   scrollable in-app dialog
+- **Movable dialogs** — grab the top bar of any dialog to move it; positions
+  stay put until preferences are reloaded
 - **Lua config** — remap every shortcut, change theme colours, the 1–9 palette
   and layout/tool constants in a plain text file, reload with `Ctrl+Shift+R`
 
