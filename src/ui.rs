@@ -48,99 +48,163 @@ pub(crate) fn load_icon_texture(ui: &egui::Ui, name: &str, bytes: &[u8]) -> egui
     ui.ctx().load_texture(name, ci, egui::TextureOptions::NEAREST)
 }
 
+/// Shared frame for both ordinary button templates: interaction, hover/press
+/// animation, drop shadow and background. The caller draws its own content and
+/// then finishes the border.
+fn button_frame(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    rect: Rect,
+    active: bool,
+    accent_style: bool,
+    tip: Option<&str>,
+) -> (Rect, egui::Response) {
+    let resp = ui.interact(rect, id, Sense::click());
+    let resp = match tip {
+        Some(tip) => resp.on_hover_text(tip),
+        None => resp,
+    };
+
+    let t_hover = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered());
+    let t_active = ui.ctx().animate_bool(resp.id.with("active"), active);
+
+    let base = if accent_style {
+        crate::constants::panel_light()
+    } else {
+        crate::constants::panel()
+    };
+    let mut bg = lerp_color(base, crate::constants::hover(), t_hover);
+    bg = lerp_color(bg, crate::constants::accent(), t_active);
+
+    let down = resp.is_pointer_button_down_on();
+    let offset = if down { 2.0 } else { 0.0 };
+    let draw_rect = rect.translate(Vec2::new(0.0, offset));
+
+    let p = ui.painter();
+    if !down {
+        p.rect_filled(rect.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
+    }
+    p.rect_filled(draw_rect, 0.0, bg);
+
+    (draw_rect, resp)
+}
+
+/// Border drawn last so it covers the content edges.
+fn button_border(ui: &egui::Ui, rect: Rect, accent_style: bool) {
+    let border = if accent_style {
+        crate::constants::accent()
+    } else {
+        crate::constants::border()
+    };
+    ui.painter().rect_stroke(
+        rect,
+        0.0,
+        Stroke::new(4.0_f32, border),
+        egui::StrokeKind::Inside,
+    );
+}
+
+/// Template 1: an ordinary button with a text label.
+pub fn text_button(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    rect: Rect,
+    label: &str,
+    font: f32,
+    active: bool,
+    accent_style: bool,
+    tip: Option<&str>,
+) -> bool {
+    let (draw_rect, resp) = button_frame(ui, id, rect, active, accent_style, tip);
+    ui.painter().text(
+        draw_rect.center(),
+        egui::Align2::CENTER_CENTER,
+        label,
+        egui::FontId::proportional(font),
+        crate::constants::text(),
+    );
+    button_border(ui, draw_rect, accent_style);
+    resp.clicked()
+}
+
+/// Auto-sized version of the text template.
+pub fn text_button_auto(
+    ui: &mut egui::Ui,
+    min_w: f32,
+    height: f32,
+    label: &str,
+    font: f32,
+    active: bool,
+    accent_style: bool,
+    tip: Option<&str>,
+) -> bool {
+    let label_w = label.len() as f32
+        * crate::constants::char_w()
+        * (font / crate::constants::font_sz())
+        + 28.0;
+    let (id, rect) = ui.allocate_space(Vec2::new(label_w.max(min_w), height));
+    text_button(ui, id, rect, label, font, active, accent_style, tip)
+}
+
+/// Template 2: an ordinary button where a texture replaces the text.
+pub fn texture_button(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    rect: Rect,
+    tex_id: egui::TextureId,
+    active: bool,
+    tip: Option<&str>,
+) -> bool {
+    let (draw_rect, resp) = button_frame(ui, id, rect, active, false, tip);
+    ui.painter().image(
+        tex_id,
+        draw_rect,
+        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+        Color32::WHITE,
+    );
+    button_border(ui, draw_rect, false);
+    resp.clicked()
+}
+
+/// Auto-sized version of the texture template (square by default).
+pub fn texture_button_auto(
+    ui: &mut egui::Ui,
+    size: f32,
+    tex_id: egui::TextureId,
+    active: bool,
+    tip: Option<&str>,
+) -> bool {
+    let (id, rect) = ui.allocate_space(Vec2::splat(size));
+    texture_button(ui, id, rect, tex_id, active, tip)
+}
+
+// Thin aliases for existing callsites. All drawing lives in the two templates.
 pub fn btn_min_w(ui: &mut egui::Ui, label: &str, min_w: f32) -> bool {
     let font_id = ui.style().text_styles.get(&egui::TextStyle::Button)
         .cloned()
         .unwrap_or(egui::FontId::proportional(crate::constants::font_sz()));
-    let font_sz = font_id.size;
-    let label_w = label.len() as f32 * crate::constants::char_w() * (font_sz / crate::constants::font_sz());
-    let pad = Vec2::new(14.0, 8.0);
-    let w = label_w + pad.x * 2.0;
-    let size = Vec2::new(w.max(min_w), font_sz + pad.y * 2.0);
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-
-    let t_hover = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered());
-    let t_active = ui.ctx().animate_bool(resp.id.with("active"), resp.is_pointer_button_down_on());
-
-    let mut bg = crate::constants::panel();
-    bg = lerp_color(bg, crate::constants::hover(), t_hover);
-    bg = lerp_color(bg, crate::constants::accent(), t_active);
-
-    let offset = if resp.is_pointer_button_down_on() { 2.0 } else { 0.0 };
-    let draw_rect = rect.translate(Vec2::new(0.0, offset));
-
-    let p = ui.painter();
-    if offset == 0.0 {
-        p.rect_filled(rect.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
-    }
-    p.rect_filled(draw_rect, 0.0, bg);
-    p.rect_stroke(draw_rect, 0.0, Stroke::new(4.0_f32, crate::constants::border()), egui::StrokeKind::Inside);
-    p.text(draw_rect.center(), egui::Align2::CENTER_CENTER, label, font_id, crate::constants::text());
-
-    resp.clicked()
+    let font = font_id.size;
+    text_button_auto(ui, min_w, font + 16.0, label, font, false, false, None)
 }
 
-// ── toggle button (segmented selection) ──────────────
 pub fn toggle_btn(ui: &mut egui::Ui, label: &str, active: bool) -> bool {
     let font_id = ui.style().text_styles.get(&egui::TextStyle::Button)
         .cloned()
         .unwrap_or(egui::FontId::proportional(crate::constants::font_sz()));
-    let font_sz = font_id.size;
-    let label_w = label.len() as f32 * crate::constants::char_w() * (font_sz / crate::constants::font_sz());
-    let pad_x = 14.0;
-    let h = crate::constants::row_h() + 16.0; // Standard button height matching other buttons
-    let w = (label_w + pad_x * 2.0).max(80.0); // Minimum width for symmetry
-    let size = Vec2::new(w, h);
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-
-    let t_hover = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered());
-    let t_active = ui.ctx().animate_bool(resp.id.with("active"), active);
-
-    let mut bg = crate::constants::panel();
-    bg = lerp_color(bg, crate::constants::hover(), t_hover);
-    bg = lerp_color(bg, crate::constants::accent(), t_active);
-
-    let is_down = resp.is_pointer_button_down_on();
-    let offset = if is_down { 2.0 } else { 0.0 };
-    let draw_rect = rect.translate(Vec2::new(0.0, offset));
-
-    let p = ui.painter();
-    if offset == 0.0 {
-        p.rect_filled(rect.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
-    }
-    p.rect_filled(draw_rect, 0.0, bg);
-    p.rect_stroke(draw_rect, 0.0, Stroke::new(4.0_f32, crate::constants::border()), egui::StrokeKind::Inside);
-    p.text(draw_rect.center(), egui::Align2::CENTER_CENTER, label, font_id, crate::constants::text());
-
-    resp.clicked()
+    text_button_auto(
+        ui,
+        80.0,
+        crate::constants::row_h() + 16.0,
+        label,
+        font_id.size,
+        active,
+        false,
+        None,
+    )
 }
 
-// ── icon_btn with tooltip ────────────────────────────
 pub fn icon_btn_tip(ui: &mut egui::Ui, tex_id: egui::TextureId, active: bool, tip: &str) -> bool {
-    let size = Vec2::splat(crate::constants::row_h() + 16.0);
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-
-    let t_hover = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered());
-    let t_active = ui.ctx().animate_bool(resp.id.with("active"), active);
-
-    let mut bg = crate::constants::panel();
-    bg = lerp_color(bg, crate::constants::hover(), t_hover);
-    bg = lerp_color(bg, crate::constants::accent(), t_active);
-
-    let is_down = resp.is_pointer_button_down_on();
-    let offset = if is_down { 2.0 } else { 0.0 };
-    let draw_rect = rect.translate(Vec2::new(0.0, offset));
-
-    let p = ui.painter();
-    if offset == 0.0 {
-        p.rect_filled(rect.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
-    }
-    p.rect_filled(draw_rect, 0.0, bg);
-    p.image(tex_id, draw_rect, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
-    p.rect_stroke(draw_rect, 0.0, Stroke::new(4.0_f32, crate::constants::border()), egui::StrokeKind::Inside);
-
-    let resp = resp.on_hover_text(tip);
-    resp.clicked()
+    texture_button_auto(ui, crate::constants::row_h() + 16.0, tex_id, active, Some(tip))
 }
 
 // ── separator ────────────────────────────────────────
@@ -225,4 +289,66 @@ pub fn check_row(
     }
 
     ui.interact(rect, id, egui::Sense::click()).clicked()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui::{Event, Modifiers, PointerButton, RawInput};
+
+    fn input(screen: Rect, events: Vec<Event>) -> RawInput {
+        RawInput {
+            screen_rect: Some(screen),
+            events,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn text_button_reports_exactly_one_click() {
+        let ctx = egui::Context::default();
+        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 600.0));
+        let area_id = egui::Id::new("text_button_test");
+        let button_id = egui::Id::new("test_button");
+        let local = Rect::from_min_size(Pos2::ZERO, Vec2::new(120.0, 40.0));
+        let mut clicks = 0;
+
+        let draw = |ui: &mut egui::Ui, clicks: &mut usize| {
+            if text_button(ui, button_id, local, "OK", 20.0, false, false, None) {
+                *clicks += 1;
+            }
+        };
+
+        let _ = ctx.run(input(screen, Vec::new()), |ctx| {
+            egui::Area::new(area_id)
+                .fixed_pos(Pos2::ZERO)
+                .show(ctx, |ui| draw(ui, &mut clicks));
+        });
+        let area = ctx
+            .memory(|m| m.area_rect(area_id))
+            .expect("button Area should be visible");
+        let pos = area.min + Vec2::new(60.0, 20.0);
+
+        let press = Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed: true,
+            modifiers: Modifiers::NONE,
+        };
+        let release = Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed: false,
+            modifiers: Modifiers::NONE,
+        };
+        for events in [vec![Event::PointerMoved(pos)], vec![press], vec![release]] {
+            let _ = ctx.run(input(screen, events), |ctx| {
+                egui::Area::new(area_id)
+                    .fixed_pos(Pos2::ZERO)
+                    .show(ctx, |ui| draw(ui, &mut clicks));
+            });
+        }
+
+        assert_eq!(clicks, 1);
+    }
 }

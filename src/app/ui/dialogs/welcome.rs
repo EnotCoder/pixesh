@@ -1,54 +1,10 @@
-use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 
 use crate::app::{Document, PixeshApp};
-use crate::color::lerp_color;
 use crate::constants::*;
-use crate::ui::{check_row, load_icon_texture, CheckLabelSide};
+use crate::ui::{check_row, load_icon_texture, text_button, CheckLabelSide};
 
 use super::fit::fitted_dialog;
-
-/// Pixel-art button with a drop shadow, hover fade and pressed offset.
-fn action_button(
-    ui: &egui::Ui,
-    p: &egui::Painter,
-    rect: Rect,
-    id: egui::Id,
-    label: &str,
-    font_size: f32,
-    accent: bool,
-) -> bool {
-    let resp = ui.interact(rect, id, Sense::click());
-    let hover = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered());
-    let down = resp.is_pointer_button_down_on();
-    let offset = if down { 2.0 } else { 0.0 };
-    let draw = rect.translate(Vec2::new(0.0, offset));
-
-    let base = if accent { crate::constants::panel_light() } else { crate::constants::panel() };
-    let mut bg = lerp_color(base, crate::constants::hover(), hover);
-    if down {
-        bg = crate::constants::accent();
-    }
-    let border = lerp_color(if accent { crate::constants::accent() } else { crate::constants::border() }, crate::constants::accent(), hover);
-
-    if offset == 0.0 {
-        p.rect_filled(rect.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
-    }
-    p.rect_filled(draw, 0.0, bg);
-    p.rect_stroke(
-        draw,
-        0.0,
-        Stroke::new(2.0_f32, border),
-        egui::StrokeKind::Outside,
-    );
-    p.text(
-        draw.center(),
-        egui::Align2::CENTER_CENTER,
-        label,
-        egui::FontId::proportional(font_size),
-        crate::constants::text(),
-    );
-    resp.clicked()
-}
 
 /// Small uppercase section heading with an accent pixel and a trailing rule.
 fn section_label(ui: &egui::Ui, p: &egui::Painter, rect: Rect, y: f32, text: &str) {
@@ -172,30 +128,34 @@ impl PixeshApp {
                     section_label(ui, p, rect, rect.min.y + 196.0, "START");
                     let primary_y = rect.min.y + 212.0;
                     let primary_w = (content_w - 10.0) * 0.5;
-                    let new_clicked = action_button(
+                    let new_clicked = text_button(
                         ui,
-                        p,
+                        egui::Id::new("welcome_new"),
                         Rect::from_min_size(
                             Pos2::new(rect.min.x + pad, primary_y),
                             Vec2::new(primary_w, 48.0),
                         ),
-                        egui::Id::new("welcome_new"),
                         "New File",
                         20.0,
+                        false,
                         true,
+                        None,
                     );
-                    let open_clicked = action_button(
+                    let open_clicked = text_button(
                         ui,
-                        p,
+                        egui::Id::new("welcome_open"),
                         Rect::from_min_size(
                             Pos2::new(rect.min.x + pad + primary_w + 10.0, primary_y),
                             Vec2::new(primary_w, 48.0),
                         ),
-                        egui::Id::new("welcome_open"),
                         "Open...",
                         20.0,
                         false,
+                        false,
+                        None,
                     );
+
+                    let p = ui.painter();
 
                     // ── canvas size presets ──
                     section_label(ui, p, rect, rect.min.y + 282.0, "CANVAS SIZE");
@@ -221,14 +181,15 @@ impl PixeshApp {
                             ),
                             cell,
                         );
-                        if action_button(
+                        if text_button(
                             ui,
-                            p,
-                            cell_rect,
                             egui::Id::new(("welcome_preset", i)),
+                            cell_rect,
                             label,
                             17.0,
                             false,
+                            false,
+                            None,
                         ) {
                             picked = Some(i);
                         }
@@ -251,22 +212,23 @@ impl PixeshApp {
                         self.welcome_show_again = !self.welcome_show_again;
                     }
 
-                    let p = ui.painter();
-
                     // ── Close button ──
                     let close_rect = Rect::from_min_size(
                         Pos2::new(rect.min.x + pad, rect.max.y - 50.0),
                         Vec2::new(content_w, 40.0),
                     );
-                    let close_clicked = action_button(
+                    let close_clicked = text_button(
                         ui,
-                        p,
-                        close_rect,
                         egui::Id::new("welcome_close"),
+                        close_rect,
                         "Close",
                         22.0,
+                        false,
                         true,
+                        None,
                     );
+
+                    let p = ui.painter();
                     p.text(
                         Pos2::new(close_rect.max.x - 14.0, close_rect.center().y),
                         egui::Align2::RIGHT_CENTER,

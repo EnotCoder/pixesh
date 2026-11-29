@@ -148,27 +148,19 @@ impl PixeshApp {
             // Text tool
             {
                 let sz = crate::constants::row_h() + 16.0;
-                let (rect, resp) = ui.allocate_exact_size(Vec2::splat(sz), Sense::click());
-                let t_hover = ui.ctx().animate_bool(resp.id.with("hover"), resp.hovered());
-                let t_active = ui.ctx().animate_bool(resp.id.with("active"), self.tool == Tool::Text);
-                
-                let mut bg = crate::constants::panel();
-                bg = lerp_color(bg, crate::constants::hover(), t_hover);
-                bg = lerp_color(bg, crate::constants::accent(), t_active);
-
-                let offset = if resp.is_pointer_button_down_on() { 2.0 } else { 0.0 };
-                let draw_rect = rect.translate(Vec2::new(0.0, offset));
-
-                let p = ui.painter();
-                if offset == 0.0 {
-                    p.rect_filled(rect.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
+                let (id, rect) = ui.allocate_space(Vec2::splat(sz));
+                if text_button(
+                    ui,
+                    id,
+                    rect,
+                    "T",
+                    24.0,
+                    self.tool == Tool::Text,
+                    false,
+                    Some("Text (T)"),
+                ) {
+                    self.tool = Tool::Text;
                 }
-                p.rect_filled(draw_rect, 0.0, bg);
-                p.text(draw_rect.center(), egui::Align2::CENTER_CENTER, "T", egui::FontId::proportional(24.0), crate::constants::text());
-                p.rect_stroke(draw_rect, 0.0, Stroke::new(4.0_f32, crate::constants::border()), egui::StrokeKind::Inside);
-                
-                let resp = resp.on_hover_text("Text (T)");
-                if resp.clicked() { self.tool = Tool::Text; }
             }
 
             // Effects tool — opens the effects dialog panel
@@ -382,7 +374,8 @@ impl PixeshApp {
                             let close_w = tab_h;
                             let tab_w = label_w + close_w;
 
-                            let (tab_rect, tab_resp) = ui.allocate_exact_size(Vec2::new(tab_w, tab_h), Sense::click());
+                            let (tab_id, tab_rect) = ui.allocate_space(Vec2::new(tab_w, tab_h));
+                            let tab_resp = ui.interact(tab_rect, tab_id, Sense::click());
                             let t_active = ui.ctx().animate_bool(tab_resp.id.with("tab_anim"), is_active);
 
                             let bg = lerp_color(crate::constants::panel(), crate::constants::hover(), t_active);
@@ -399,60 +392,46 @@ impl PixeshApp {
                                 crate::constants::text(),
                             );
 
-                            // close button
+                            // close button — texture template
                             let close_rect = Rect::from_min_size(
                                 Pos2::new(tab_rect.max.x - close_w, tab_rect.min.y),
                                 Vec2::new(close_w, tab_h),
                             );
-                            let close_resp = ui.interact(close_rect, egui::Id::new(("tab_close", ti)), Sense::click());
-                            let t_close = ui.ctx().animate_bool(close_resp.id.with("close_anim"), close_resp.hovered());
-                            let close_bg = lerp_color(crate::constants::panel(), crate::constants::accent(), t_close);
-
-                            p.rect_filled(close_rect, 0.0, close_bg);
                             let tab_close_tex = self.tab_close_tex.get_or_insert_with(|| {
                                 load_icon_texture(ui, "tab_close", include_bytes!("../../../tex/tools/clear.png"))
                             });
-                            p.image(
-                                tab_close_tex.id(),
+                            let close_clicked = texture_button(
+                                ui,
+                                egui::Id::new(("tab_close", ti)),
                                 close_rect,
-                                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                                Color32::WHITE,
+                                tab_close_tex.id(),
+                                false,
+                                None,
                             );
 
                             // Keep the newly selected tab visible when it changes,
                             // but leave the scroll position alone if it already is.
                             if is_active && active_changed && !ui.clip_rect().contains_rect(tab_rect) {
-                                tab_resp.scroll_to_me(Some(egui::Align::Center));
+                                ui.scroll_to_rect(tab_rect, Some(egui::Align::Center));
                             }
 
-                            if close_resp.clicked() {
+                            if close_clicked {
                                 self.close_tab(ti);
                                 break;
                             }
-                            if tab_resp.clicked() && !close_resp.clicked() {
+                            if tab_resp.clicked() && !close_clicked {
                                 self.active_tab = ti;
                             }
                         }
                     });
                 });
 
-            // "+" button to create new tab
-            let (plus_rect, plus_resp) = ui.allocate_exact_size(Vec2::new(plus_w, tab_h), Sense::click());
-            let t_plus = ui.ctx().animate_bool(plus_resp.id.with("plus_anim"), plus_resp.hovered());
-            let bg = lerp_color(crate::constants::panel(), crate::constants::hover(), t_plus);
-            
-            ui.painter().rect_filled(plus_rect, 0.0, bg);
-            ui.painter().rect_stroke(plus_rect, 0.0, Stroke::new(2.0_f32, crate::constants::border()), egui::StrokeKind::Inside);
+            // "+" button to create new tab — texture template
+            let (plus_id, plus_rect) = ui.allocate_space(Vec2::new(plus_w, tab_h));
             let tab_plus_tex = self.tab_plus_tex.get_or_insert_with(|| {
                 load_icon_texture(ui, "tab_plus", include_bytes!("../../../tex/layers/plus_layer.png"))
             });
-            ui.painter().image(
-                tab_plus_tex.id(),
-                plus_rect,
-                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                Color32::WHITE,
-            );
-            if plus_resp.clicked() {
+            if texture_button(ui, plus_id, plus_rect, tab_plus_tex.id(), false, None) {
                 self.new_blank_tab();
             }
 

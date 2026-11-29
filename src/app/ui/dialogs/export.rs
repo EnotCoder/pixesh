@@ -1,4 +1,4 @@
-use eframe::egui::{self, Rect, Stroke, Vec2};
+use eframe::egui::{self, Rect, Vec2};
 use crate::app::PixeshApp;
 use crate::constants::*;
 use crate::ui::*;
@@ -98,18 +98,20 @@ impl PixeshApp {
                         egui::pos2(rect.max.x - pad - btn_h, rect.min.y + 56.0),
                         Vec2::splat(btn_h),
                     );
-                    let dot_resp = ui.interact(dot_btn_rect, egui::Id::new("export_dot"), egui::Sense::click());
-                    if dot_resp.clicked() {
+                    if text_button(
+                        ui,
+                        egui::Id::new("export_dot"),
+                        dot_btn_rect,
+                        "...",
+                        28.0,
+                        false,
+                        false,
+                        None,
+                    ) {
                         if let Some(path) = rfd::FileDialog::new().set_directory(&home).pick_folder() {
                             self.docs[i].export_path = path.to_string_lossy().into();
                         }
                     }
-
-                    let p = ui.painter();
-                    let dot_bg = if dot_resp.clicked() { crate::constants::accent() } else if dot_resp.hovered() { crate::constants::hover() } else { crate::constants::panel() };
-                    p.rect_filled(dot_btn_rect, 0.0, dot_bg);
-                    p.rect_stroke(dot_btn_rect, 0.0, Stroke::new(4.0_f32, crate::constants::border()), egui::StrokeKind::Outside);
-                    p.text(dot_btn_rect.center(), egui::Align2::CENTER_CENTER, "...", body_font.clone(), crate::constants::text());
                 }
 
                 // scale buttons

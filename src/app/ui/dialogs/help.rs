@@ -2,9 +2,10 @@
 
 use std::collections::HashMap;
 
-use eframe::egui::{self, Pos2, Rect, Stroke, Vec2};
+use eframe::egui::{self, Pos2, Rect, Vec2};
 use crate::app::PixeshApp;
 use crate::app::lua_config::{self, Action};
+use crate::ui::text_button;
 
 use super::fit::fitted_dialog;
 
@@ -208,26 +209,18 @@ impl PixeshApp {
                         Pos2::new(rect.min.x + 10.0, rect.max.y - 50.0),
                         Vec2::new(rect.width() - 20.0, 36.0),
                     );
-                    let btn = ui.interact(btn_rect, egui::Id::new("btn_help_ok"), egui::Sense::click());
-                    let bg = if btn.clicked() { crate::constants::accent() }
-                        else if btn.hovered() { crate::constants::hover() }
-                        else { crate::constants::panel() };
-                    let p = child.painter();
-                    p.rect_filled(btn_rect, 0.0, bg);
-                    p.rect_stroke(
+                    if text_button(
+                        &mut child,
+                        egui::Id::new("btn_help_ok"),
                         btn_rect,
-                        0.0,
-                        Stroke::new(4.0_f32, crate::constants::border()),
-                        egui::StrokeKind::Outside,
-                    );
-                    p.text(
-                        btn_rect.center(),
-                        egui::Align2::CENTER_CENTER,
                         "OK",
-                        egui::FontId::proportional(BODY_FONT),
-                        crate::constants::text(),
-                    );
-                    if btn.clicked() { self.show_help = false; }
+                        BODY_FONT,
+                        false,
+                        false,
+                        None,
+                    ) {
+                        self.show_help = false;
+                    }
                 });
         });
         self.end_dialog_area("help_dialog", offset);

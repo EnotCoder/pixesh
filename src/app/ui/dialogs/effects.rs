@@ -6,7 +6,7 @@ use crate::app::effects::{self, EffectParams, PT};
 use crate::app::{Document, PixeshApp};
 use crate::color::lerp_color;
 use crate::constants::*;
-use crate::ui::{check_row, CheckLabelSide};
+use crate::ui::{check_row, text_button_auto, CheckLabelSide};
 
 use super::fit::fitted_dialog;
 
@@ -485,21 +485,14 @@ fn line(ui: &mut egui::Ui, w: f32) {
 
 /// Compact toggle segment button (category / effect / variant).
 fn seg_btn(ui: &mut egui::Ui, label: &str, active: bool, font: f32) -> bool {
-    let sz = 20.0 * font;
-    let w = label.len() as f32 * crate::constants::char_w() * (sz / crate::constants::font_sz()) + 20.0;
-    let h = 30.0 * font;
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, h), Sense::click());
-    let t_hover = ui.ctx().animate_bool(resp.id.with("hov"), resp.hovered());
-    let t_act = ui.ctx().animate_bool(resp.id.with("act"), active);
-    let mut bg = crate::constants::panel_light();
-    bg = lerp_color(bg, crate::constants::hover(), t_hover);
-    bg = lerp_color(bg, crate::constants::accent(), t_act);
-    let p = ui.painter();
-    if !resp.is_pointer_button_down_on() {
-        p.rect_filled(rect.translate(Vec2::new(0.0, 2.0)), 0.0, crate::constants::border());
-    }
-    p.rect_filled(rect, 0.0, bg);
-    p.rect_stroke(rect, 0.0, Stroke::new(2.0_f32, crate::constants::border()), egui::StrokeKind::Inside);
-    p.text(rect.center(), egui::Align2::CENTER_CENTER, label, egui::FontId::proportional(sz), crate::constants::text());
-    resp.clicked()
+    text_button_auto(
+        ui,
+        0.0,
+        30.0 * font,
+        label,
+        20.0 * font,
+        active,
+        false,
+        None,
+    )
 }

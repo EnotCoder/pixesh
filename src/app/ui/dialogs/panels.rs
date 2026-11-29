@@ -1,7 +1,7 @@
 use eframe::egui::{self, Pos2, Rect, Stroke, Vec2};
 use crate::app::PixeshApp;
 use crate::constants::*;
-use crate::ui::{check_row, CheckLabelSide};
+use crate::ui::{check_row, text_button, CheckLabelSide};
 
 use super::fit::fitted_dialog;
 
@@ -117,13 +117,16 @@ impl PixeshApp {
                     Pos2::new(rect.min.x, btn_y),
                     Vec2::new(w, 40.0),
                 );
-                let p = child_ui.painter();
-                let btn_resp = ui.interact(btn_rect, egui::Id::new("btn_ok"), egui::Sense::click());
-                let bg = if btn_resp.clicked() { crate::constants::accent() } else if btn_resp.hovered() { crate::constants::hover() } else { crate::constants::panel() };
-                p.rect_filled(btn_rect, 0.0, bg);
-                p.rect_stroke(btn_rect, 0.0, egui::Stroke::new(4.0_f32, crate::constants::border()), egui::StrokeKind::Outside);
-                p.text(btn_rect.center(), egui::Align2::CENTER_CENTER, "OK", egui::FontId::proportional(crate::constants::font_sz() * 1.5), crate::constants::text());
-                if btn_resp.clicked() {
+                if text_button(
+                    &mut child_ui,
+                    egui::Id::new("btn_ok"),
+                    btn_rect,
+                    "OK",
+                    crate::constants::font_sz() * 1.5,
+                    false,
+                    false,
+                    None,
+                ) {
                     self.show_panels = false;
                 }
                 });
