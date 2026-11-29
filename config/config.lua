@@ -110,8 +110,8 @@ keys = {
     commit_or_crop  = "Enter",
     escape          = "Escape",
 
-    deselect        = "Ctrl+Shift+D",
-    close_tab       = "Ctrl+D",
+    deselect        = "Ctrl+D",
+    close_tab       = "Ctrl+Shift+D",
     select_all      = "Ctrl+A",
     flatten         = "Ctrl+Shift+F",
 
