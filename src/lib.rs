@@ -15,28 +15,33 @@ enum Cli {
 
 const HELP: &str = "Usage: pixesh [FILE...]\n\nOpen images in Pixesh, one tab per file.\n\n  -h, --help        Print this help\n  -V, --version     Print the version\n  --config PATH     Use a specific Lua config file\n";
 
-/// Separates CLI flags from file paths. Unknown flags are ignored so that
-/// desktop environments passing extra arguments cannot break startup.
-/// `--config` is consumed here as well; `lua_config` reads its value from the
-/// original argv when choosing a file.
+/// Separates CLI flags from file paths.
 fn parse_args(args: Vec<std::ffi::OsString>) -> Cli {
     let mut paths = Vec::new();
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         match arg.to_str() {
-            Some("-V" | "--version") => {
+            Some("-v" | "--version") => {
                 return Cli::Print(concat!("pixesh ", env!("CARGO_PKG_VERSION"), "\n"));
             }
-            Some("-h" | "--help") => return Cli::Print(HELP),
-            Some("--config") => { args.next(); continue; }
+            Some("-h" | "--help") => {
+                return Cli::Print(HELP)
+            },
+            Some("-c" | "--config") => { 
+                args.next(); 
+                continue; 
+            }
             _ => {}
         }
         let text = arg.to_string_lossy();
+        
         if text.starts_with("--config=") { continue; }
+
         if text.starts_with('-') && text.len() > 1 {
             eprintln!("pixesh: unknown option '{text}' (ignored)");
             continue;
         }
+
         paths.push(std::path::PathBuf::from(arg));
     }
     Cli::Launch(paths)
