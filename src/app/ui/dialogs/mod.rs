@@ -2,7 +2,6 @@ use eframe::egui;
 use crate::app::PixeshApp;
 
 mod fit;
-pub(crate) use fit::dialog_drag;
 
 mod clear;
 mod color;

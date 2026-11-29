@@ -1,7 +1,6 @@
-use eframe::egui::{self, Stroke, Vec2};
+use eframe::egui::{self, Vec2};
 
-use crate::app::ui::dialogs::dialog_drag;
-use crate::ui::{apply_style, btn_min_w};
+use crate::ui::{apply_style, btn_min_w, window};
 
 use crate::constants::*;
 
@@ -70,44 +69,44 @@ impl eframe::App for PixeshApp {
                     let size = size * (0.8 + 0.2 * t);
 
                     let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
-                    let p = ui.painter();
-
-                    let _alpha = (t * 255.0) as u8;
-                    let bg = crate::constants::panel().gamma_multiply(t);
-                    let brd = crate::constants::border().gamma_multiply(t);
-
-                    p.rect_filled(rect, 0.0, bg);
-                    p.rect_stroke(rect, 0.0, Stroke::new(4.0_f32, brd), egui::StrokeKind::Outside);
-                    dialog_drag(ui, rect, "quit_dialog", &mut offset);
-                    let mut child = ui.new_child(
-                        egui::UiBuilder::new()
-                            .layout(egui::Layout::top_down(egui::Align::Center))
-                            .max_rect(rect),
+                    window(
+                        ui,
+                        egui::Id::new(("quit_dialog", "dialog_drag")),
+                        rect,
+                        t,
+                        &mut offset,
+                        |ui, rect| {
+                            let mut child = ui.new_child(
+                                egui::UiBuilder::new()
+                                    .layout(egui::Layout::top_down(egui::Align::Center))
+                                    .max_rect(rect),
+                            );
+                            child.style_mut().text_styles.insert(
+                                egui::TextStyle::Body,
+                                egui::FontId::proportional(24.0),
+                            );
+                            child.style_mut().text_styles.insert(
+                                egui::TextStyle::Button,
+                                egui::FontId::proportional(28.0),
+                            );
+                            child.add_space(24.0);
+                            child.label(egui::RichText::new("Unsaved changes!").size(26.0).color(crate::constants::text()));
+                            child.add_space(12.0);
+                            child.label(egui::RichText::new("Quit anyway?").size(22.0).color(crate::constants::text()));
+                            child.add_space(child.available_height() - 44.0);
+                            let spacing = child.style().spacing.item_spacing.x;
+                            let half = (child.available_width() - spacing) / 2.0;
+                            child.horizontal(|ui| {
+                                if btn_min_w(ui, "Quit", half) {
+                                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                                }
+                                if btn_min_w(ui, "Cancel", half) {
+                                    self.show_quit_dialog = false;
+                                    self.close_handled = true;
+                                }
+                            });
+                        },
                     );
-                    child.style_mut().text_styles.insert(
-                        egui::TextStyle::Body,
-                        egui::FontId::proportional(24.0),
-                    );
-                    child.style_mut().text_styles.insert(
-                        egui::TextStyle::Button,
-                        egui::FontId::proportional(28.0),
-                    );
-                    child.add_space(24.0);
-                    child.label(egui::RichText::new("Unsaved changes!").size(26.0).color(crate::constants::text()));
-                    child.add_space(12.0);
-                    child.label(egui::RichText::new("Quit anyway?").size(22.0).color(crate::constants::text()));
-                    child.add_space(child.available_height() - 44.0);
-                    let spacing = child.style().spacing.item_spacing.x;
-                    let half = (child.available_width() - spacing) / 2.0;
-                    child.horizontal(|ui| {
-                        if btn_min_w(ui, "Quit", half) {
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                        }
-                        if btn_min_w(ui, "Cancel", half) {
-                            self.show_quit_dialog = false;
-                            self.close_handled = true;
-                        }
-                    });
                 });
             self.end_dialog_area("quit_dialog", offset);
         }

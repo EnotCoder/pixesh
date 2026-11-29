@@ -207,6 +207,57 @@ pub fn icon_btn_tip(ui: &mut egui::Ui, tex_id: egui::TextureId, active: bool, ti
     texture_button_auto(ui, crate::constants::row_h() + 16.0, tex_id, active, Some(tip))
 }
 
+// ── dialog window template ───────────────────────────
+/// Height of the top strip that can be grabbed to move any dialog window.
+const WINDOW_DRAG_H: f32 = 34.0;
+
+/// The one template for every in-app window/dialog: pixel panel, 4px border,
+/// body content and a draggable top strip. `anim` fades the frame in
+/// (`1.0` = fully visible); `offset` is the Area offset from screen centre.
+pub fn window(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    rect: Rect,
+    anim: f32,
+    offset: &mut Vec2,
+    body: impl FnOnce(&mut egui::Ui, Rect),
+) {
+    let p = ui.painter();
+    p.rect_filled(rect, 0.0, crate::constants::panel().gamma_multiply(anim));
+    p.rect_stroke(
+        rect,
+        0.0,
+        Stroke::new(4.0_f32, crate::constants::border().gamma_multiply(anim)),
+        egui::StrokeKind::Outside,
+    );
+
+    body(ui, rect);
+
+    // Registered after the body so the strip stays above widgets that also
+    // sense dragging (notably ScrollArea).
+    let limit = ((ui.ctx().screen_rect().size() - rect.size()) * 0.5 - Vec2::splat(8.0))
+        .max(Vec2::ZERO);
+    offset.x = offset.x.clamp(-limit.x, limit.x);
+    offset.y = offset.y.clamp(-limit.y, limit.y);
+
+    let strip = Rect::from_min_size(
+        rect.min,
+        Vec2::new(rect.width(), WINDOW_DRAG_H.min(rect.height())),
+    );
+    let resp = ui.interact(strip, id, Sense::drag());
+    if resp.hovered() || resp.dragged() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Move);
+        let hover = crate::constants::hover();
+        let tint = Color32::from_rgba_unmultiplied(hover.r(), hover.g(), hover.b(), 70);
+        ui.painter().rect_filled(strip, 0.0, tint);
+    }
+    if resp.dragged() {
+        *offset += resp.drag_delta();
+        offset.x = offset.x.clamp(-limit.x, limit.x);
+        offset.y = offset.y.clamp(-limit.y, limit.y);
+    }
+}
+
 // ── separator ────────────────────────────────────────
 pub fn separator(ui: &mut egui::Ui) {
     let h = crate::constants::row_h() + 16.0;
