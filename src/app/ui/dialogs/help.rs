@@ -2,10 +2,10 @@
 
 use std::collections::HashMap;
 
-use eframe::egui::{self, Pos2, Rect, Vec2};
+use eframe::egui::{self, Vec2};
 use crate::app::PixeshApp;
 use crate::app::lua_config::{self, Action};
-use crate::ui::text_button;
+use crate::ui::WindowButton;
 
 use super::fit::fitted_dialog;
 
@@ -148,7 +148,13 @@ impl PixeshApp {
         let (area, mut offset) = self.dialog_area("help_dialog");
         area.show(ctx, |ui| {
                 let designed = Vec2::new(760.0, 620.0);
-                fitted_dialog(ui, "help_scroll", designed, &mut offset, |ui, rect| {
+                let action = fitted_dialog(
+                    ui,
+                    "help_scroll",
+                    designed,
+                    &mut offset,
+                    &[WindowButton::plain("OK")],
+                    |ui, rect| {
                     let inner = rect.shrink2(Vec2::splat(10.0));
                     let mut child = ui.new_child(
                         egui::UiBuilder::new()
@@ -174,7 +180,7 @@ impl PixeshApp {
                     child.add_space(10.0);
                     child.separator();
 
-                    let scroll_h = (child.available_height() - 56.0).max(60.0);
+                    let scroll_h = (child.available_height() - 8.0).max(60.0);
                     egui::ScrollArea::vertical()
                         .id_salt("help_shortcuts")
                         .max_height(scroll_h)
@@ -204,24 +210,11 @@ impl PixeshApp {
                             || i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)
                     });
                     if close { self.show_help = false; }
-
-                    let btn_rect = Rect::from_min_size(
-                        Pos2::new(rect.min.x + 10.0, rect.max.y - 50.0),
-                        Vec2::new(rect.width() - 20.0, 36.0),
-                    );
-                    if text_button(
-                        &mut child,
-                        egui::Id::new("btn_help_ok"),
-                        btn_rect,
-                        "OK",
-                        BODY_FONT,
-                        false,
-                        false,
-                        None,
-                    ) {
-                        self.show_help = false;
-                    }
-                });
+                },
+                );
+                if action == Some(0) {
+                    self.show_help = false;
+                }
         });
         self.end_dialog_area("help_dialog", offset);
     }
@@ -240,7 +233,7 @@ mod tests {
         app.show_help = true;
         let ctx = egui::Context::default();
         let input = RawInput {
-            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 800.0))),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(1000.0, 800.0))),
             ..Default::default()
         };
         let _ = ctx.run(input.clone(), |_| {});

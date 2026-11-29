@@ -211,17 +211,55 @@ pub fn icon_btn_tip(ui: &mut egui::Ui, tex_id: egui::TextureId, active: bool, ti
 /// Height of the top strip that can be grabbed to move any dialog window.
 const WINDOW_DRAG_H: f32 = 34.0;
 
+/// One button in the bottom action bar of a dialog window.
+pub struct WindowButton<'a> {
+    pub label: &'a str,
+    /// Welcome-style primary button: lighter base, accent border.
+    pub accent: bool,
+}
+
+impl<'a> WindowButton<'a> {
+    /// Ordinary bottom button ("Cancel", "No", …).
+    pub fn plain(label: &'a str) -> Self {
+        Self { label, accent: false }
+    }
+
+    /// Primary bottom button ("OK", "Yes", …).
+    pub fn accent(label: &'a str) -> Self {
+        Self { label, accent: true }
+    }
+}
+
+fn window_action_font() -> f32 {
+    crate::constants::font_sz() * 1.4
+}
+
+fn window_action_h() -> f32 {
+    window_action_font() + 16.0
+}
+
 /// The one template for every in-app window/dialog: pixel panel, 4px border,
-/// body content and a draggable top strip. `anim` fades the frame in
-/// (`1.0` = fully visible); `offset` is the Area offset from screen centre.
+/// body content, a bottom action bar and a draggable top strip.
+///
+/// `actions` are laid out across the bottom: one button fills the whole row,
+/// two or more split it into equal fields. `body` receives the rect **above**
+/// that bar. Returns the index of the clicked action, if any. `anim` fades the
+/// frame in (`1.0` = fully visible); `offset` is the Area offset from centre.
 pub fn window(
     ui: &mut egui::Ui,
     id: egui::Id,
     rect: Rect,
     anim: f32,
     offset: &mut Vec2,
+    actions: &[WindowButton<'_>],
     body: impl FnOnce(&mut egui::Ui, Rect),
-) {
+) -> Option<usize> {
+    let action_h = if actions.is_empty() { 0.0 } else { window_action_h() };
+    let body_rect = Rect::from_min_max(
+        rect.min,
+        Pos2::new(rect.max.x, (rect.max.y - action_h).max(rect.min.y)),
+    );
+
     let p = ui.painter();
     p.rect_filled(rect, 0.0, crate::constants::panel().gamma_multiply(anim));
     p.rect_stroke(
@@ -231,7 +269,34 @@ pub fn window(
         egui::StrokeKind::Outside,
     );
 
-    body(ui, rect);
+    body(ui, body_rect);
+
+    let mut clicked = None;
+    if !actions.is_empty() {
+        let bar = Rect::from_min_max(
+            Pos2::new(rect.min.x, rect.max.y - action_h),
+            rect.max,
+        );
+        let field_w = bar.width() / actions.len() as f32;
+        for (i, action) in actions.iter().enumerate() {
+            let field = Rect::from_min_size(
+                Pos2::new(bar.min.x + i as f32 * field_w, bar.min.y),
+                Vec2::new(field_w, action_h),
+            );
+            if text_button(
+                ui,
+                id.with(("action", i)),
+                field,
+                action.label,
+                window_action_font(),
+                false,
+                action.accent,
+                None,
+            ) {
+                clicked = Some(i);
+            }
+        }
+    }
 
     // Registered after the body so the strip stays above widgets that also
     // sense dragging (notably ScrollArea).
@@ -256,6 +321,8 @@ pub fn window(
         offset.x = offset.x.clamp(-limit.x, limit.x);
         offset.y = offset.y.clamp(-limit.y, limit.y);
     }
+
+    clicked
 }
 
 // ── separator ────────────────────────────────────────
@@ -401,5 +468,75 @@ mod tests {
         }
 
         assert_eq!(clicks, 1);
+    }
+
+    /// Clicks once at `point` inside a window action bar and returns both the
+    /// clicked index and the body rect the template handed to its content.
+    fn click_window_action(actions: &[WindowButton<'_>], point: Pos2) -> (Option<usize>, Rect) {
+        let ctx = egui::Context::default();
+        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 600.0));
+        let area_id = egui::Id::new("window_action_test");
+        let frame = Rect::from_min_size(Pos2::ZERO, Vec2::new(300.0, 200.0));
+        let mut offset = Vec2::ZERO;
+        let mut body = Rect::NOTHING;
+        let mut clicked = None;
+
+        let mut draw = |ui: &mut egui::Ui, clicked: &mut Option<usize>, body: &mut Rect| {
+            *clicked = window(
+                ui,
+                egui::Id::new("window_actions"),
+                frame,
+                1.0,
+                &mut offset,
+                actions,
+                |_, rect| *body = rect,
+            );
+        };
+        let mut render = |ctx: &egui::Context, events: Vec<Event>, draw: &mut dyn FnMut(&mut egui::Ui, &mut Option<usize>, &mut Rect)| {
+            let _ = ctx.run(input(screen, events), |ctx| {
+                egui::Area::new(area_id)
+                    .fixed_pos(Pos2::ZERO)
+                    .show(ctx, |ui| draw(ui, &mut clicked, &mut body));
+            });
+        };
+
+        render(&ctx, Vec::new(), &mut draw);
+        render(&ctx, vec![Event::PointerMoved(point)], &mut draw);
+        render(&ctx, vec![Event::PointerButton {
+            pos: point,
+            button: PointerButton::Primary,
+            pressed: true,
+            modifiers: Modifiers::NONE,
+        }], &mut draw);
+        render(&ctx, vec![Event::PointerButton {
+            pos: point,
+            button: PointerButton::Primary,
+            pressed: false,
+            modifiers: Modifiers::NONE,
+        }], &mut draw);
+
+        (clicked, body)
+    }
+
+    #[test]
+    fn window_action_bar_fills_or_splits_the_bottom_row() {
+        let y = 200.0 - window_action_h() * 0.5;
+        let (one, body) = click_window_action(
+            &[WindowButton::plain("OK")],
+            Pos2::new(225.0, y),
+        );
+        assert_eq!(one, Some(0), "a single button must fill the whole row");
+        assert_eq!(body.max.y, 200.0 - window_action_h());
+
+        let (left, _) = click_window_action(
+            &[WindowButton::plain("Yes"), WindowButton::plain("No")],
+            Pos2::new(75.0, y),
+        );
+        assert_eq!(left, Some(0));
+        let (right, _) = click_window_action(
+            &[WindowButton::plain("Yes"), WindowButton::plain("No")],
+            Pos2::new(225.0, y),
+        );
+        assert_eq!(right, Some(1), "two buttons must split the row in half");
     }
 }

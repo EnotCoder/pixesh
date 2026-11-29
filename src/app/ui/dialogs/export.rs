@@ -12,11 +12,17 @@ impl PixeshApp {
         let (area, mut offset) = self.dialog_area("export_dialog");
         area.show(ctx, |ui| {
                 let size = Vec2::new(380.0, 484.0);
-                fitted_dialog(ui, "export_scroll", size, &mut offset, |ui, rect| {
+                let home = crate::app::config::default_dir();
+                let action = fitted_dialog(
+                    ui,
+                    "export_scroll",
+                    size,
+                    &mut offset,
+                    &[WindowButton::plain("Save"), WindowButton::plain("Cancel")],
+                    |ui, rect| {
                 let pad = 10.0;
                 let btn_h = 44.0;
 
-                let home = crate::app::config::default_dir();
                 let display = if self.docs[i].export_path.is_empty() || self.docs[i].export_path == home {
                     "home".to_string()
                 } else {
@@ -217,30 +223,11 @@ impl PixeshApp {
                     );
                 }
 
-                let mut save_clicked = false;
-                {
-                    let btn_y = rect.max.y - btn_h;
-                    let btn_rect = egui::Rect::from_min_size(
-                        egui::pos2(rect.min.x, btn_y),
-                        Vec2::new(rect.width(), btn_h),
-                    );
-                    let mut btn_ui = ui.new_child(
-                        egui::UiBuilder::new()
-                            .layout(egui::Layout::left_to_right(egui::Align::Center))
-                            .max_rect(btn_rect),
-                    );
-                    btn_ui.style_mut().text_styles.insert(
-                        egui::TextStyle::Button,
-                        egui::FontId::proportional(28.0),
-                    );
-                    let spacing = btn_ui.style().spacing.item_spacing.x;
-                    let half_w = (btn_ui.available_width() - spacing) / 2.0;
-                    if btn_min_w(&mut btn_ui, "Save", half_w) {
-                        save_clicked = true;
-                    }
-                    if btn_min_w(&mut btn_ui, "Cancel", half_w) {
-                        self.show_export = false;
-                    }
+                },
+                );
+                let save_clicked = action == Some(0);
+                if action == Some(1) {
+                    self.show_export = false;
                 }
 
                 let enter = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
@@ -270,7 +257,6 @@ impl PixeshApp {
                     self.docs[i].unsaved = false;
                     self.show_export = false;
                 }
-                });
         });
         self.end_dialog_area("export_dialog", offset);
     }

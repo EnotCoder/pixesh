@@ -6,7 +6,7 @@ use crate::app::effects::{self, EffectParams, PT};
 use crate::app::{Document, PixeshApp};
 use crate::color::lerp_color;
 use crate::constants::*;
-use crate::ui::{check_row, text_button_auto, CheckLabelSide};
+use crate::ui::{check_row, text_button_auto, CheckLabelSide, WindowButton};
 
 use super::fit::fitted_dialog;
 
@@ -31,7 +31,17 @@ impl PixeshApp {
 
         let (area, mut offset) = self.dialog_area("effects_panel");
         area.show(ctx, |ui| {
-                fitted_dialog(ui, "effects_scroll", size, &mut offset, |ui, rect| {
+                let action = fitted_dialog(
+                    ui,
+                    "effects_scroll",
+                    size,
+                    &mut offset,
+                    &[
+                        WindowButton::plain("Reset"),
+                        WindowButton::plain("Apply"),
+                        WindowButton::plain("Close"),
+                    ],
+                    |ui, rect| {
                 let pad = 10.0;
                 let body = rect.shrink2(Vec2::splat(pad));
                 let mut ui2 = ui.new_child(
@@ -213,31 +223,17 @@ impl PixeshApp {
                     });
                 });
 
-                // ── Action buttons ──
-                // Pin buttons to the bottom
-                let btn_font = 22.0 * font;
-                let btn_h = btn_font + 16.0;
-                const BTN_MARGIN: f32 = 8.0;
-                ui2.add_space((ui2.available_height() - btn_h - BTN_MARGIN).max(0.0));
-                let bw = (rect.width() - pad * 2.0 - 8.0) / 3.0;
-                ui2.horizontal(|ui| {
-                    // Set font size locally to keep button text clean
-                    ui.style_mut().text_styles.insert(
-                        egui::TextStyle::Button,
-                        egui::FontId::proportional(btn_font),
-                    );
-                    if crate::ui::btn_min_w(ui, "Reset", bw) {
-                        self.effect = EffectParams::new(self.effect.kind);
-                    }
-                    if crate::ui::btn_min_w(ui, "Apply", bw) {
-                        self.apply_effect_to(tab);
-                    }
-                    if crate::ui::btn_min_w(ui, "Close", bw) {
+                },
+                );
+                match action {
+                    Some(0) => self.effect = EffectParams::new(self.effect.kind),
+                    Some(1) => self.apply_effect_to(tab),
+                    Some(2) => {
                         self.show_effects = false;
                         self.tool = Tool::Brush;
                     }
-                });
-                });
+                    _ => {}
+                }
         });
         self.end_dialog_area("effects_panel", offset);
 

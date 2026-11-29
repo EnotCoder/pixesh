@@ -1,7 +1,7 @@
-use eframe::egui::{self, Pos2, Rect, Stroke, Vec2};
+use eframe::egui::{self, Stroke, Vec2};
 use crate::app::PixeshApp;
 use crate::constants::*;
-use crate::ui::{check_row, text_button, CheckLabelSide};
+use crate::ui::{check_row, WindowButton, CheckLabelSide};
 
 use super::fit::fitted_dialog;
 
@@ -19,7 +19,13 @@ impl PixeshApp {
         let (area, mut offset) = self.dialog_area("panels_dialog");
         area.show(ctx, |ui| {
                 let size = Vec2::new(250.0, 320.0);
-                fitted_dialog(ui, "panels_scroll", size, &mut offset, |ui, rect| {
+                let action = fitted_dialog(
+                    ui,
+                    "panels_scroll",
+                    size,
+                    &mut offset,
+                    &[WindowButton::plain("OK")],
+                    |ui, rect| {
                 let inner = rect.shrink2(Vec2::splat(6.0));
                 let mut child_ui = ui.new_child(
                     egui::UiBuilder::new()
@@ -101,8 +107,9 @@ impl PixeshApp {
                     self.panels_dialog_sel = sel;
                 });
 
-                // Leave room for the hint and the OK button below the rows.
-                child_ui.add_space((child_ui.available_height() - 66.0).max(0.0));
+                // The OK button now lives in the shared bottom bar; leave just
+                // enough room for the hint above it.
+                child_ui.add_space((child_ui.available_height() - 22.0).max(0.0));
                 child_ui.vertical_centered(|ui| {
                     ui.label(
                         egui::RichText::new("↑ ↓ select · Enter toggle · Esc close")
@@ -110,26 +117,11 @@ impl PixeshApp {
                             .color(crate::constants::dim()),
                     );
                 });
-                child_ui.add_space(4.0);
-                let w = rect.width();
-                let btn_y = rect.max.y - 40.0;
-                let btn_rect = Rect::from_min_size(
-                    Pos2::new(rect.min.x, btn_y),
-                    Vec2::new(w, 40.0),
+                },
                 );
-                if text_button(
-                    &mut child_ui,
-                    egui::Id::new("btn_ok"),
-                    btn_rect,
-                    "OK",
-                    crate::constants::font_sz() * 1.5,
-                    false,
-                    false,
-                    None,
-                ) {
+                if action == Some(0) {
                     self.show_panels = false;
                 }
-                });
         });
         self.end_dialog_area("panels_dialog", offset);
     }

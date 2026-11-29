@@ -13,7 +13,13 @@ impl PixeshApp {
         let (area, mut offset) = self.dialog_area("resize_dialog");
         area.show(ctx, |ui| {
                 let size = Vec2::splat(250.0);
-                fitted_dialog(ui, "resize_scroll", size, &mut offset, |ui, rect| {
+                let action = fitted_dialog(
+                    ui,
+                    "resize_scroll",
+                    size,
+                    &mut offset,
+                    &[WindowButton::plain("Apply"), WindowButton::plain("Cancel")],
+                    |ui, rect| {
                 let mut child_ui = ui.new_child(
                     egui::UiBuilder::new()
                         .layout(egui::Layout::top_down(egui::Align::Center))
@@ -115,11 +121,10 @@ impl PixeshApp {
                     self.show_resize = false;
                 }
 
-                child_ui.add_space(child_ui.available_height() - 44.0);
-                let spacing = child_ui.style().spacing.item_spacing.x;
-                let half_w = (child_ui.available_width() - spacing) / 2.0;
-                child_ui.horizontal(|ui| {
-                    if btn_min_w(ui, "Apply", half_w) {
+                },
+                );
+                match action {
+                    Some(0) => {
                         if self.resize_w as usize != self.docs[i].width
                             || self.resize_h as usize != self.docs[i].height
                         {
@@ -128,11 +133,9 @@ impl PixeshApp {
                         }
                         self.show_resize = false;
                     }
-                    if btn_min_w(ui, "Cancel", half_w) {
-                        self.show_resize = false;
-                    }
-                });
-                });
+                    Some(1) => self.show_resize = false,
+                    _ => {}
+                }
         });
         self.end_dialog_area("resize_dialog", offset);
     }

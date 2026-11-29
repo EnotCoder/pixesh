@@ -1,6 +1,6 @@
-use eframe::egui::{self, Pos2, Rect, Vec2};
+use eframe::egui::{self, Vec2};
 use crate::app::PixeshApp;
-use crate::ui::{check_row, text_button, CheckLabelSide};
+use crate::ui::{check_row, CheckLabelSide, WindowButton};
 
 use super::fit::fitted_dialog;
 
@@ -27,7 +27,13 @@ impl PixeshApp {
         let (area, mut offset) = self.dialog_area("settings_dialog");
         area.show(ctx, |ui| {
                 let size = Vec2::new(300.0, 440.0);
-                fitted_dialog(ui, "settings_scroll", size, &mut offset, |ui, rect| {
+                let action = fitted_dialog(
+                    ui,
+                    "settings_scroll",
+                    size,
+                    &mut offset,
+                    &[WindowButton::plain("OK")],
+                    |ui, rect| {
                 let inner = rect.shrink2(Vec2::splat(6.0));
                 let mut child_ui = ui.new_child(
                     egui::UiBuilder::new()
@@ -105,27 +111,11 @@ impl PixeshApp {
                     self.show_settings = false;
                 }
 
-                // ── OK button ──
-                child_ui.add_space(child_ui.available_height() - 44.0);
-                let w = rect.width();
-                let btn_y = rect.max.y - 40.0;
-                let btn_rect = Rect::from_min_size(
-                    Pos2::new(rect.min.x, btn_y),
-                    Vec2::new(w, 40.0),
+                },
                 );
-                if text_button(
-                    &mut child_ui,
-                    egui::Id::new("btn_settings_ok"),
-                    btn_rect,
-                    "OK",
-                    crate::constants::font_sz(),
-                    false,
-                    false,
-                    None,
-                ) {
+                if action == Some(0) {
                     self.show_settings = false;
                 }
-                });
         });
         self.end_dialog_area("settings_dialog", offset);
     }

@@ -13,104 +13,96 @@ impl PixeshApp {
         let (area, mut offset) = self.dialog_area("text_dialog");
         area.show(ctx, |ui| {
                 let size = Vec2::new(340.0, 240.0);
-                fitted_dialog(ui, "text_scroll", size, &mut offset, |ui, rect| {
-                let mut child_ui = ui.new_child(
-                    egui::UiBuilder::new()
-                        .layout(egui::Layout::top_down(egui::Align::Center))
-                        .max_rect(rect)
-                );
-                child_ui.style_mut().text_styles.insert(
-                    egui::TextStyle::Body,
-                    egui::FontId::proportional(28.0),
-                );
-                child_ui.style_mut().text_styles.insert(
-                    egui::TextStyle::Button,
-                    egui::FontId::proportional(28.0),
-                );
-
-                child_ui.add_space(8.0);
-                child_ui.vertical_centered(|ui| {
-                    ui.label(egui::RichText::new("Add Text").size(32.0).color(crate::constants::text()));
-                });
-
-                child_ui.add_space(16.0);
-
-                // text input
-                let avail = child_ui.available_width() - 24.0;
-                child_ui.horizontal(|ui| {
-                    ui.add_space(12.0);
-                    ui.add_sized(Vec2::new(avail, 40.0),
-                        egui::TextEdit::singleline(&mut self.text_buffer)
-                            .desired_width(avail)
-                            .hint_text("Enter text..."));
-                });
-
-                child_ui.add_space(12.0);
-
-                // scale selector
-                child_ui.horizontal(|ui| {
-                    ui.add_space(12.0);
-                    ui.label("Scale:");
-                    let mut scale_val = self.text_scale as i32;
-                    ui.add(egui::DragValue::new(&mut scale_val).range(1..=8).speed(1.0));
-                    self.text_scale = scale_val.max(1).min(8);
-                });
-
-                // Footer is anchored to the bottom of the dialog. The preview sits
-                // just above it, so typing text cannot shift the buttons down.
-                let footer_h = 44.0;
-                let footer = egui::Rect::from_min_size(
-                    egui::pos2(rect.min.x, rect.max.y - footer_h),
-                    Vec2::new(rect.width(), footer_h),
-                );
-
-                // preview
-                if !self.text_buffer.is_empty() {
-                    if let Some((cx, cy)) = self.text_cursor {
-                        let preview = format!("@({},{})", cx, cy);
-                        let row_h = child_ui.text_style_height(&egui::TextStyle::Body);
-                        let preview_rect = egui::Rect::from_min_size(
-                            egui::pos2(rect.min.x + 12.0, footer.min.y - row_h),
-                            Vec2::new(rect.width() - 24.0, row_h),
-                        );
-                        let mut preview_ui = child_ui.new_child(
+                let action = fitted_dialog(
+                    ui,
+                    "text_scroll",
+                    size,
+                    &mut offset,
+                    &[WindowButton::plain("Draw"), WindowButton::plain("Cancel")],
+                    |ui, rect| {
+                        let mut child_ui = ui.new_child(
                             egui::UiBuilder::new()
-                                .layout(egui::Layout::left_to_right(egui::Align::Center))
-                                .max_rect(preview_rect),
+                                .layout(egui::Layout::top_down(egui::Align::Center))
+                                .max_rect(rect)
                         );
-                        preview_ui.label(egui::RichText::new(preview).color(egui::Color32::GRAY));
-                    }
-                }
+                        child_ui.style_mut().text_styles.insert(
+                            egui::TextStyle::Body,
+                            egui::FontId::proportional(28.0),
+                        );
 
-                let spacing = child_ui.style().spacing.item_spacing.x;
-                let half_w = (footer.width() - spacing) / 2.0;
-                let mut footer_ui = child_ui.new_child(
-                    egui::UiBuilder::new()
-                        .layout(egui::Layout::left_to_right(egui::Align::Center))
-                        .max_rect(footer),
-                );
-                if btn_min_w(&mut footer_ui, "Draw", half_w) {
-                    if !self.text_buffer.is_empty() {
-                        if let Some((cx, cy)) = self.text_cursor {
-                            draw_text(
-                                &mut self.docs[i],
-                                cx, cy,
-                                &self.text_buffer,
-                                self.color,
-                                self.text_scale,
-                            );
+                        child_ui.add_space(8.0);
+                        child_ui.vertical_centered(|ui| {
+                            ui.label(egui::RichText::new("Add Text").size(32.0).color(crate::constants::text()));
+                        });
+
+                        child_ui.add_space(16.0);
+
+                        // text input
+                        let avail = child_ui.available_width() - 24.0;
+                        child_ui.horizontal(|ui| {
+                            ui.add_space(12.0);
+                            ui.add_sized(Vec2::new(avail, 40.0),
+                                egui::TextEdit::singleline(&mut self.text_buffer)
+                                    .desired_width(avail)
+                                    .hint_text("Enter text..."));
+                        });
+
+                        child_ui.add_space(12.0);
+
+                        // scale selector
+                        child_ui.horizontal(|ui| {
+                            ui.add_space(12.0);
+                            ui.label("Scale:");
+                            let mut scale_val = self.text_scale as i32;
+                            ui.add(egui::DragValue::new(&mut scale_val).range(1..=8).speed(1.0));
+                            self.text_scale = scale_val.max(1).min(8);
+                        });
+
+                        // Preview sits just above the shared bottom action bar, so
+                        // typing cannot shift the buttons down.
+                        if !self.text_buffer.is_empty() {
+                            if let Some((cx, cy)) = self.text_cursor {
+                                let preview = format!("@({},{})", cx, cy);
+                                let row_h = child_ui.text_style_height(&egui::TextStyle::Body);
+                                let preview_rect = egui::Rect::from_min_size(
+                                    egui::pos2(rect.min.x + 12.0, rect.max.y - row_h),
+                                    Vec2::new(rect.width() - 24.0, row_h),
+                                );
+                                let mut preview_ui = child_ui.new_child(
+                                    egui::UiBuilder::new()
+                                        .layout(egui::Layout::left_to_right(egui::Align::Center))
+                                        .max_rect(preview_rect),
+                                );
+                                preview_ui.label(egui::RichText::new(preview).color(egui::Color32::GRAY));
+                            }
                         }
+                    },
+                );
+
+                match action {
+                    Some(0) => {
+                        if !self.text_buffer.is_empty() {
+                            if let Some((cx, cy)) = self.text_cursor {
+                                draw_text(
+                                    &mut self.docs[i],
+                                    cx, cy,
+                                    &self.text_buffer,
+                                    self.color,
+                                    self.text_scale,
+                                );
+                            }
+                        }
+                        self.show_text = false;
+                        self.text_buffer.clear();
+                        self.text_cursor = None;
                     }
-                    self.show_text = false;
-                    self.text_buffer.clear();
-                    self.text_cursor = None;
+                    Some(1) => {
+                        self.show_text = false;
+                        self.text_buffer.clear();
+                        self.text_cursor = None;
+                    }
+                    _ => {}
                 }
-                if btn_min_w(&mut footer_ui, "Cancel", half_w) {
-                    self.show_text = false;
-                    self.text_buffer.clear();
-                    self.text_cursor = None;
-                }
-                });
         });
         self.end_dialog_area("text_dialog", offset);
     }

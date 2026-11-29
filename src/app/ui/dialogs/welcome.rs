@@ -2,7 +2,7 @@ use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 
 use crate::app::{Document, PixeshApp};
 use crate::constants::*;
-use crate::ui::{check_row, load_icon_texture, text_button, CheckLabelSide};
+use crate::ui::{check_row, load_icon_texture, text_button, CheckLabelSide, WindowButton};
 
 use super::fit::fitted_dialog;
 
@@ -27,10 +27,23 @@ fn section_label(ui: &egui::Ui, p: &egui::Painter, rect: Rect, y: f32, text: &st
 impl PixeshApp {
     pub(crate) fn ui_welcome_dialog(&mut self, ctx: &egui::Context) {
         if !self.show_welcome { return; }
+        let mut new_clicked = false;
+        let mut open_clicked = false;
+        let mut picked = None;
+        let presets = [
+            "16x16", "32x32", "64x64",
+            "128x128", "512x512", "1280x720",
+        ];
         let (area, mut offset) = self.dialog_area("welcome_dialog");
-        area.show(ctx, |ui| {
+        let action = area.show(ctx, |ui| {
                 let size = Vec2::new(440.0, 500.0);
-                fitted_dialog(ui, "welcome_scroll", size, &mut offset, |ui, rect| {
+                fitted_dialog(
+                    ui,
+                    "welcome_scroll",
+                    size,
+                    &mut offset,
+                    &[WindowButton::accent("Close")],
+                    |ui, rect| {
                     let p = ui.painter();
                     let pad = 20.0;
                     let content_w = rect.width() - pad * 2.0;
@@ -128,7 +141,7 @@ impl PixeshApp {
                     section_label(ui, p, rect, rect.min.y + 196.0, "START");
                     let primary_y = rect.min.y + 212.0;
                     let primary_w = (content_w - 10.0) * 0.5;
-                    let new_clicked = text_button(
+                    new_clicked = text_button(
                         ui,
                         egui::Id::new("welcome_new"),
                         Rect::from_min_size(
@@ -141,7 +154,7 @@ impl PixeshApp {
                         true,
                         None,
                     );
-                    let open_clicked = text_button(
+                    open_clicked = text_button(
                         ui,
                         egui::Id::new("welcome_open"),
                         Rect::from_min_size(
@@ -159,10 +172,6 @@ impl PixeshApp {
 
                     // ── canvas size presets ──
                     section_label(ui, p, rect, rect.min.y + 282.0, "CANVAS SIZE");
-                    let presets = [
-                        "16x16", "32x32", "64x64",
-                        "128x128", "512x512", "1280x720",
-                    ];
                     let cols = 3;
                     let gap = 8.0;
                     let cell = Vec2::new(
@@ -170,7 +179,6 @@ impl PixeshApp {
                         42.0,
                     );
                     let grid_y = rect.min.y + 298.0;
-                    let mut picked: Option<usize> = None;
                     for (i, label) in presets.iter().enumerate() {
                         let c = (i % cols) as f32;
                         let r = (i / cols) as f32;
@@ -212,69 +220,56 @@ impl PixeshApp {
                         self.welcome_show_again = !self.welcome_show_again;
                     }
 
-                    // ── Close button ──
-                    let close_rect = Rect::from_min_size(
-                        Pos2::new(rect.min.x + pad, rect.max.y - 50.0),
-                        Vec2::new(content_w, 40.0),
-                    );
-                    let close_clicked = text_button(
-                        ui,
-                        egui::Id::new("welcome_close"),
-                        close_rect,
-                        "Close",
-                        22.0,
-                        false,
-                        true,
-                        None,
-                    );
-
+                    // The Close button lives in the shared bottom action bar;
+                    // keep the keyboard hint just above it.
                     let p = ui.painter();
                     p.text(
-                        Pos2::new(close_rect.max.x - 14.0, close_rect.center().y),
+                        Pos2::new(rect.max.x - 12.0, rect.max.y - 8.0),
                         egui::Align2::RIGHT_CENTER,
                         "Enter / Esc",
                         egui::FontId::proportional(13.0),
                         crate::constants::dim(),
                     );
-
-                    // ── handle close + persist ──
-                    let enter = ctx.input_mut(|i| {
-                        i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
-                    });
-                    let esc = ctx.input_mut(|i| {
-                        i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)
-                    });
-                    if close_clicked || enter || esc {
-                        self.show_welcome = false;
-                        return;
-                    }
-
-                    // ── handle quick actions ──
-                    if new_clicked {
-                        self.new_tab(Document::new_sized("Untitled", 16, 16));
-                        self.show_welcome = false;
-                        return;
-                    }
-                    if open_clicked {
-                        self.open_file_dialog();
-                        self.show_welcome = false;
-                        return;
-                    }
-                    if let Some(i) = picked {
-                        let label = presets[i];
-                        let (w, h) = parse_canvas_preset(label).unwrap_or((16, 16));
-                        self.new_tab(Document::new_sized("Untitled", w, h));
-                        // Large presets start with the round brush so the
-                        // first stroke already looks right on a big canvas.
-                        if matches!(label, "512x512" | "1280x720") {
-                            self.tool = Tool::Brush;
-                            self.brush_shape = BrushShape::Round;
-                        }
-                        self.show_welcome = false;
-                    }
-                });
-        });
+                    },
+                )
+            }).inner;
         self.end_dialog_area("welcome_dialog", offset);
+
+        // ── handle close + persist ──
+        let enter = ctx.input_mut(|i| {
+            i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
+        });
+        let esc = ctx.input_mut(|i| {
+            i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)
+        });
+        if action == Some(0) || enter || esc {
+            self.show_welcome = false;
+            return;
+        }
+
+        // ── handle quick actions ──
+        if new_clicked {
+            self.new_tab(Document::new_sized("Untitled", 16, 16));
+            self.show_welcome = false;
+            return;
+        }
+        if open_clicked {
+            self.open_file_dialog();
+            self.show_welcome = false;
+            return;
+        }
+        if let Some(i) = picked {
+            let label = presets[i];
+            let (w, h) = parse_canvas_preset(label).unwrap_or((16, 16));
+            self.new_tab(Document::new_sized("Untitled", w, h));
+            // Large presets start with the round brush so the
+            // first stroke already looks right on a big canvas.
+            if matches!(label, "512x512" | "1280x720") {
+                self.tool = Tool::Brush;
+                self.brush_shape = BrushShape::Round;
+            }
+            self.show_welcome = false;
+        }
     }
 
     fn new_tab(&mut self, mut doc: Document) {

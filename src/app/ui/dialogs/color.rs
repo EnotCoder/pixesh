@@ -19,7 +19,7 @@ impl PixeshApp {
                 let field_id = egui::Id::new("color_input_field");
                 ui.memory_mut(|m| m.request_focus(field_id));
                 let size = Vec2::new(340.0, 190.0);
-                fitted_dialog(ui, "color_input_scroll", size, &mut offset, |ui, rect| {
+                let _action = fitted_dialog(ui, "color_input_scroll", size, &mut offset, &[], |ui, rect| {
                     let mut child = ui.new_child(
                         egui::UiBuilder::new()
                             .layout(egui::Layout::top_down(egui::Align::Center))

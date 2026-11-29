@@ -2,7 +2,7 @@
 
 use eframe::egui::{self, Rect, Sense, Vec2};
 
-use crate::ui::window;
+use crate::ui::{window, WindowButton};
 
 /// Margin kept free around a dialog, split between both sides.
 const DIALOG_MARGIN: f32 = 16.0;
@@ -15,19 +15,22 @@ fn fitted_size(ctx: &egui::Context, designed: Vec2) -> Vec2 {
 }
 
 /// Draws a dialog that keeps its designed content size but fits into the
-/// window. The frame, drag strip and border come from the shared `window`
-/// template; `body` receives the (possibly larger) content rect and runs inside
-/// a scroll area when the window is too small to show everything at once.
+/// window. The frame, bottom action bar, drag strip and border all come from
+/// the shared `window` template; `body` receives the (possibly larger) content
+/// rect and runs inside a scroll area when the window is too small to show
+/// everything at once.
 ///
 /// `body` must draw all dialog content relative to the given rect and use the
 /// provided `ui` for painting/interaction, so it stays clipped and scrollable.
-pub(crate) fn fitted_dialog(
+/// Returns the index of the clicked bottom action, if any.
+pub(crate) fn fitted_dialog<'a>(
     ui: &mut egui::Ui,
     id_salt: &str,
     designed: Vec2,
     offset: &mut Vec2,
+    actions: &[WindowButton<'a>],
     body: impl FnOnce(&mut egui::Ui, Rect),
-) {
+) -> Option<usize> {
     let viewport = fitted_size(ui.ctx(), designed);
     let (frame, _) = ui.allocate_exact_size(viewport, Sense::hover());
     let need_x = viewport.x + 0.5 < designed.x;
@@ -39,6 +42,7 @@ pub(crate) fn fitted_dialog(
         frame,
         1.0,
         offset,
+        actions,
         |ui, frame| {
             // When everything fits, the content is exactly the frame.
             if !need_x && !need_y {
@@ -71,5 +75,5 @@ pub(crate) fn fitted_dialog(
                     .show(&mut area, draw);
             }
         },
-    );
+    )
 }
