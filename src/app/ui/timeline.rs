@@ -128,7 +128,7 @@ impl PixeshApp {
                             // fits; when it doesn't, it collapses and the row
                             // becomes scrollable.
                             let buttons_w = 240.0;
-                            ui.add_space((ui.available_width() - buttons_w).max(12.0));
+                            ui.add_space((ui.available_width() - buttons_w - 150.0).max(12.0));
 
                             if btn_min_w(ui, "<", 32.0) {
                                 if doc.active_frame > 0 {
