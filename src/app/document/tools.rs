@@ -7,6 +7,7 @@ use crate::constants::BrushShape;
 impl Document {
     pub(crate) fn handle_brush_press(&mut self, px: i32, py: i32, color: Color32, brush: f32, shape: BrushShape) {
         self.push_undo();
+        self.stroke_touched.clear();
         self.paint_pixel(px, py, color, brush, shape);
         self.last_px_primary = Some((px, py));
     }
@@ -15,6 +16,7 @@ impl Document {
         if let Some(last) = self.last_px_primary {
             self.paint_line(last.0, last.1, px, py, color, brush, shape);
         } else {
+            self.stroke_touched.clear();
             self.paint_pixel(px, py, color, brush, shape);
         }
         self.last_px_primary = Some((px, py));

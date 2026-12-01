@@ -3,6 +3,7 @@ use std::sync::Arc;
 use eframe::egui::Color32;
 
 use super::Document;
+use crate::color::blend_over;
 
 impl Document {
     // composite a specific animation frame into a flat RGBA buffer
@@ -11,11 +12,11 @@ impl Document {
         if self.layers.is_empty() || frame >= self.frames {
             return out;
         }
-        for layer in self.layers.iter().rev() {
+        for layer in &self.layers {
             if !layer.visible { continue; }
             let cel = &layer.cels[frame];
             for (i, &p) in cel.iter().enumerate() {
-                if p != Color32::TRANSPARENT { out[i] = p; }
+                out[i] = blend_over(p, out[i]);
             }
         }
         out

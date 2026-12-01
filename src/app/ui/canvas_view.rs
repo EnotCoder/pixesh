@@ -4,6 +4,7 @@ use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke, Vec2};
 use crate::constants::*;
 use crate::app::document::canvas::checker_cell;
 use crate::app::PixeshApp;
+use crate::color::blend_over;
 
 fn click_pixel(resp: &egui::Response, canvas_rect: &Rect, zoom: f32) -> Option<(i32, i32)> {
     let pos = resp.interact_pointer_pos()?;
@@ -140,11 +141,12 @@ impl PixeshApp {
                                 let ck_b = Color32::from_gray(180);
                                 let cell = checker_cell(self.docs[i].zoom) as usize;
                                 let active = self.docs[i].active_layer;
+                                let frame = self.docs[i].active_frame;
+                                let mut preview = Vec::with_capacity(w * h);
                                 for yy in 0..h {
                                     for xx in 0..w {
-                                        let idx = yy * w + xx;
                                         let mut c = Color32::TRANSPARENT;
-                                        for (li, layer) in self.docs[i].layers.iter().enumerate().rev() {
+                                        for (li, layer) in self.docs[i].layers.iter().enumerate() {
                                             if !layer.visible { continue; }
                                             let (sx, sy) = if li == active {
                                                 (xx as i32 - dx, yy as i32 - dy)
@@ -152,26 +154,14 @@ impl PixeshApp {
                                                 (xx as i32, yy as i32)
                                             };
                                             if sx >= 0 && sx < wi && sy >= 0 && sy < hi {
-                                                let p = layer.cels[self.docs[i].active_frame][sy as usize * w + sx as usize];
-                                                if p != Color32::TRANSPARENT { c = p; break; }
+                                                c = blend_over(layer.cels[frame][sy as usize * w + sx as usize], c);
                                             }
                                         }
                                         let cb = if ((xx / cell) + (yy / cell)) % 2 == 0 { ck_a } else { ck_b };
-                                        if c == Color32::TRANSPARENT {
-                                            c = cb;
-                                        } else if c.a() < 255 {
-                                            let a = c.a() as u32;
-                                            let ia = 255 - a;
-                                            c = Color32::from_rgba_premultiplied(
-                                                ((c.r() as u32 * a + cb.r() as u32 * ia) / 255) as u8,
-                                                ((c.g() as u32 * a + cb.g() as u32 * ia) / 255) as u8,
-                                                ((c.b() as u32 * a + cb.b() as u32 * ia) / 255) as u8,
-                                                255,
-                                            );
-                                        }
-                                        self.docs[i].display_buf[idx] = c;
+                                        preview.push(blend_over(c, cb));
                                     }
                                 }
+                                self.docs[i].display_buf = preview;
                             }
                         }
 
@@ -202,7 +192,8 @@ impl PixeshApp {
                                                 if px >= 0 && px < cw && py >= 0 && py < ch {
                                                     let idx = (py * cw + px) as usize;
                                                     if idx < self.docs[i].display_buf.len() {
-                                                        self.docs[i].display_buf[idx] = src;
+                                                        let under = self.docs[i].display_buf[idx];
+                                                        self.docs[i].display_buf[idx] = blend_over(src, under);
                                                     }
                                                 }
                                             }
@@ -352,12 +343,14 @@ impl PixeshApp {
                     if resp.drag_stopped() {
                         self.docs[i].last_px_primary = None;
                         self.docs[i].last_px_secondary = None;
+                        self.docs[i].stroke_touched.clear();
                     }
                     return;
                 }
 
                 if !ctx.input(|i| i.pointer.primary_down()) {
                     self.docs[i].last_px_primary = None;
+                    self.docs[i].stroke_touched.clear();
                 }
                 if !ctx.input(|i| i.pointer.secondary_down()) {
                     self.docs[i].last_px_secondary = None;
@@ -610,6 +603,7 @@ impl PixeshApp {
                                 self.docs[i].handle_brush_drag(p.0, p.1, paint_color, brush, shape);
                             } else {
                                 self.docs[i].last_px_primary = None;
+                                self.docs[i].stroke_touched.clear();
                             }
                         }
                     }
@@ -641,6 +635,7 @@ impl PixeshApp {
                 if resp.drag_stopped() {
                     self.docs[i].last_px_primary = None;
                     self.docs[i].last_px_secondary = None;
+                    self.docs[i].stroke_touched.clear();
                     self.docs[i].mid_pan_pos = None;
                 }
             });

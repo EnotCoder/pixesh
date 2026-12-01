@@ -388,15 +388,9 @@ impl PixeshApp {
         let h = self.docs[tab].height as i32;
         if px < 0 || px >= w || py < 0 || py >= h { return; }
         let idx = (py * w + px) as usize;
-        let mut c = egui::Color32::TRANSPARENT;
-        for layer in self.docs[tab].layers.iter().rev() {
-            if !layer.visible { continue; }
-            let p = layer.cels[self.docs[tab].active_frame][idx];
-            if p != egui::Color32::TRANSPARENT {
-                c = p;
-                break;
-            }
-        }
+        // Pick the composited pixel: a translucent layer must not hide the
+        // colours blended in from the layers below it.
+        let c = self.docs[tab].composite()[idx];
         self.color = c;
         self.rgb_r = c.r() as f32;
         self.rgb_g = c.g() as f32;

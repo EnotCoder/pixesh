@@ -11,6 +11,7 @@ pub(crate) mod tools;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use eframe::egui::{self, Color32, Pos2, Vec2};
@@ -84,6 +85,10 @@ pub(crate) struct Document {
 
     pub(crate) last_px_primary: Option<(i32, i32)>,
     pub(crate) last_px_secondary: Option<(i32, i32)>,
+    // Pixels already stamped by the current brush stroke. A translucent brush
+    // must blend once per pixel, otherwise overlapping dabs of the same stroke
+    // keep darkening the same spot.
+    pub(crate) stroke_touched: HashSet<usize>,
     pub(crate) mid_pan_pos: Option<Pos2>,
 
     pub(crate) unsaved: bool,
@@ -191,6 +196,7 @@ impl Document {
             grid: false,
             last_px_primary: None,
             last_px_secondary: None,
+            stroke_touched: HashSet::new(),
             mid_pan_pos: None,
             unsaved: false,
             export_path: String::new(),

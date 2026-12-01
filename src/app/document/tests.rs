@@ -1,6 +1,17 @@
+use std::sync::Arc;
+
 use eframe::egui::Color32;
 
 use crate::app::document::{Document, MASCOT_SIDE};
+use crate::constants::BrushShape;
+
+fn half_blue() -> Color32 {
+    Color32::from_rgba_unmultiplied(0, 0, 255, 128)
+}
+
+fn opaque_red() -> Color32 {
+    Color32::from_rgb(255, 0, 0)
+}
 
 #[test]
 fn default_document_carries_the_mascot() {
@@ -40,6 +51,87 @@ fn clear_all_layers_is_a_single_undoable_step() {
     doc.undo();
     assert_eq!(doc.layers[0].cels[0], owl, "одного Ctrl+Z хватает, чтобы вернуть всё");
     assert_eq!(doc.layers.len(), 2, "структура слоёв не пострадала");
+}
+
+#[test]
+fn composite_blends_translucent_layers_instead_of_hiding_lower_ones() {
+    let mut doc = Document::new_sized("t", 1, 1);
+    doc.layers[0].cels[0] = Arc::new(vec![opaque_red()]);
+    doc.add_layer();
+    doc.layers[1].cels[0] = Arc::new(vec![half_blue()]);
+
+    let flat = doc.composite();
+    assert_eq!(
+        flat[0].to_srgba_unmultiplied(),
+        [127, 0, 128, 255],
+        "полупрозрачный верхний слой смешивается с нижним"
+    );
+    assert_eq!(doc.composite_at(0), flat, "компоновка кадра работает так же");
+}
+
+#[test]
+fn translucent_brush_blends_with_pixels_already_on_the_layer() {
+    let mut doc = Document::new_sized("t", 4, 4);
+    doc.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square);
+    doc.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square);
+
+    let px = doc.layers[0].cels[0][1 * 4 + 1];
+    assert_eq!(
+        px.to_srgba_unmultiplied(),
+        [127, 0, 128, 255],
+        "прозрачная кисть не перезаписывает, а смешивает цвет"
+    );
+}
+
+#[test]
+fn one_translucent_stroke_does_not_build_up_on_overlapping_dabs() {
+    let mut doc = Document::new_sized("t", 4, 4);
+    doc.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square);
+    doc.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square);
+    let single = doc.layers[0].cels[0][1 * 4 + 1];
+
+    let mut doc2 = Document::new_sized("t", 4, 4);
+    doc2.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square);
+    doc2.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square);
+    doc2.paint_line(1, 1, 3, 1, half_blue(), 1.0, BrushShape::Square);
+
+    assert_eq!(
+        doc2.layers[0].cels[0][1 * 4 + 1], single,
+        "перекрывающиеся мазки одного штриха не должны затемнять пиксель"
+    );
+}
+
+#[test]
+fn eraser_still_clears_the_pixel() {
+    let mut doc = Document::new_sized("t", 2, 2);
+    doc.handle_brush_press(0, 0, opaque_red(), 1.0, BrushShape::Square);
+    doc.handle_brush_press(0, 0, Color32::TRANSPARENT, 1.0, BrushShape::Square);
+    assert_eq!(doc.layers[0].cels[0][0], Color32::TRANSPARENT);
+}
+
+#[test]
+fn translucent_fill_blends_with_the_existing_colour() {
+    let mut doc = Document::new_sized("t", 2, 2);
+    doc.handle_fill(0, 0, opaque_red());
+    doc.handle_fill(0, 0, half_blue());
+    assert_eq!(
+        doc.layers[0].cels[0][0].to_srgba_unmultiplied(),
+        [127, 0, 128, 255],
+        "заливка с прозрачностью ведёт себя как кисть"
+    );
+}
+
+#[test]
+fn display_blends_translucent_pixel_with_checkerboard_once() {
+    let mut doc = Document::new_sized("t", 1, 1);
+    doc.layers[0].cels[0] = Arc::new(vec![half_blue()]);
+
+    let display = doc.composite_display();
+    assert_eq!(
+        display[0].to_srgba_unmultiplied(),
+        [100, 100, 228, 255],
+        "альфа не должна применяться дважды при показе поверх шашечки"
+    );
 }
 
 #[test]

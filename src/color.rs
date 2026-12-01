@@ -59,3 +59,67 @@ pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     let al = (a.a() as f32 + (b.a() as f32 - a.a() as f32) * t) as u8;
     Color32::from_rgba_unmultiplied(r, g, bl, al)
 }
+
+/// Source-over composite of `src` on top of `dst`.
+///
+/// egui's `Color32` is premultiplied in *linear* space, so `r()`/`g()`/`b()`
+/// cannot be used as plain sRGB channels: multiplying them by alpha again
+/// (as the old checkerboard/export code did) darkens translucent pixels twice.
+/// Work with the straight sRGB channels instead, apply the usual source-over
+/// rule, then let `from_rgba_unmultiplied` store the result in egui's format.
+/// This also blends alpha correctly when two translucent layers overlap.
+#[inline]
+pub(crate) fn blend_over(src: Color32, dst: Color32) -> Color32 {
+    let [sr, sg, sb, sa] = src.to_srgba_unmultiplied();
+    if sa == 255 { return src; }
+    if sa == 0 { return dst; }
+
+    let [dr, dg, db, da] = dst.to_srgba_unmultiplied();
+    let sa = sa as u32;
+    let inv = 255 - sa;
+    let dst_weight = (da as u32 * inv + 127) / 255;
+    let out_a = (sa + dst_weight).min(255);
+    if out_a == 0 { return Color32::TRANSPARENT; }
+    let mix = |s: u8, d: u8| {
+        ((s as u32 * sa + d as u32 * dst_weight + out_a / 2) / out_a).min(255) as u8
+    };
+    Color32::from_rgba_unmultiplied(mix(sr, dr), mix(sg, dg), mix(sb, db), out_a as u8)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blend_over_mixes_translucent_source_with_destination() {
+        let red = Color32::from_rgba_unmultiplied(255, 0, 0, 255);
+        let half_blue = Color32::from_rgba_unmultiplied(0, 0, 255, 128);
+        let got = blend_over(half_blue, red);
+        assert_eq!(
+            got.to_srgba_unmultiplied(),
+            [127, 0, 128, 255],
+            "полупрозрачный синий поверх красного даёт фиолетовый"
+        );
+    }
+
+    #[test]
+    fn blend_over_preserves_partial_alpha_of_both_layers() {
+        let bottom = Color32::from_rgba_unmultiplied(255, 255, 255, 128);
+        let top = Color32::from_rgba_unmultiplied(0, 0, 0, 128);
+        let got = blend_over(top, bottom);
+        assert_eq!(got.a(), 192, "альфа складывается по правилу source-over");
+        assert_eq!(
+            got.to_srgba_unmultiplied(),
+            [85, 85, 85, 192],
+            "белый нижний слой просвечивает сквозь чёрный верхний"
+        );
+    }
+
+    #[test]
+    fn blend_over_opaque_source_replaces_and_transparent_source_is_a_noop() {
+        let dst = Color32::from_rgba_unmultiplied(10, 20, 30, 100);
+        let opaque = Color32::from_rgb(1, 2, 3);
+        assert_eq!(blend_over(opaque, dst), opaque);
+        assert_eq!(blend_over(Color32::TRANSPARENT, dst), dst);
+    }
+}

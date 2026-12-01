@@ -3,6 +3,7 @@ use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke, Vec2};
 use crate::constants::*;
 use crate::ui::*;
 use crate::app::PixeshApp;
+use crate::color::blend_over;
 
 fn thumb_color(doc: &crate::app::Document, f: usize) -> ColorImage {
     let w = doc.width;
@@ -12,12 +13,8 @@ fn thumb_color(doc: &crate::app::Document, f: usize) -> ColorImage {
     for y in 0..h {
         for x in 0..w {
             let c = flat[y * w + x];
-            if c.a() == 0 {
-                let cb = if (x + y) % 2 == 0 { Color32::from_gray(200) } else { Color32::from_gray(180) };
-                pix.push(cb);
-            } else {
-                pix.push(c);
-            }
+            let cb = if (x + y) % 2 == 0 { Color32::from_gray(200) } else { Color32::from_gray(180) };
+            pix.push(blend_over(c, cb));
         }
     }
     ColorImage { size: [w, h], pixels: pix }

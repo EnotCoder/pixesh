@@ -62,21 +62,9 @@ impl Document {
                 for gx in 0..ow * s {
                     let fx = gx / s;
                     let c = flat[fy * ow + fx];
-                    let a = c.a();
-                    let (r, g, b, a) = match bg {
-                        ExportBg::Transparent => (c.r(), c.g(), c.b(), a),
-                        ExportBg::White => blended(c.r(), c.g(), c.b(), a, 255, 255, 255),
-                        ExportBg::Black => blended(c.r(), c.g(), c.b(), a, 0, 0, 0),
-                        ExportBg::Checker => {
-                            if a == 0 {
-                                let cb = if (fx + fy) % 2 == 0 { ck_a } else { ck_b };
-                                (cb[0], cb[1], cb[2], 255)
-                            } else {
-                                blended(c.r(), c.g(), c.b(), a, 255, 255, 255)
-                            }
-                        }
-                    };
-                    img.put_pixel((ox + gx) as u32, gy as u32, image::Rgba([r, g, b, a]));
+                    let cb = if (fx + fy) % 2 == 0 { ck_a } else { ck_b };
+                    let px = export_pixel(c, bg, cb);
+                    img.put_pixel((ox + gx) as u32, gy as u32, image::Rgba(px));
                 }
             }
         }
@@ -304,32 +292,34 @@ fn write_png(buf: &[Color32], ow: usize, oh: usize, path: &str, scale: u32, bg: 
     for y in 0..h {
         for x in 0..w {
             let c = buf[(y / s) * ow + (x / s)];
-            let a = c.a();
-            let (r, g, b, a) = match bg {
-                ExportBg::Transparent => (c.r(), c.g(), c.b(), a),
-                ExportBg::White => blended(c.r(), c.g(), c.b(), a, 255, 255, 255),
-                ExportBg::Black => blended(c.r(), c.g(), c.b(), a, 0, 0, 0),
-                ExportBg::Checker => {
-                    if a == 0 {
-                        let cb = if (x / s + y / s) % 2 == 0 { ck_a } else { ck_b };
-                        (cb[0], cb[1], cb[2], 255)
-                    } else {
-                        blended(c.r(), c.g(), c.b(), a, 255, 255, 255)
-                    }
-                }
-            };
-            img.put_pixel(x as u32, y as u32, image::Rgba([r, g, b, a]));
+            let cb = if (x / s + y / s) % 2 == 0 { ck_a } else { ck_b };
+            let px = export_pixel(c, bg, cb);
+            img.put_pixel(x as u32, y as u32, image::Rgba(px));
         }
     }
     img.save(path).map_err(|e| format!("Failed to save: {}", e))
 }
 
-fn blended(r: u8, g: u8, b: u8, a: u8, br: u8, bg: u8, bb: u8) -> (u8, u8, u8, u8) {
+/// Converts a composited pixel to the PNG background the user selected.
+/// `Color32::r()` et al. are premultiplied, so export must ask egui for the
+/// straight channels first — otherwise a half-transparent pixel is darkened a
+/// second time when it is blended over white/black/checker.
+fn export_pixel(c: Color32, bg: ExportBg, checker: [u8; 3]) -> [u8; 4] {
+    let [r, g, b, a] = c.to_srgba_unmultiplied();
+    match bg {
+        ExportBg::Transparent => [r, g, b, a],
+        ExportBg::White => blended(r, g, b, a, 255, 255, 255),
+        ExportBg::Black => blended(r, g, b, a, 0, 0, 0),
+        ExportBg::Checker => blended(r, g, b, a, checker[0], checker[1], checker[2]),
+    }
+}
+
+fn blended(r: u8, g: u8, b: u8, a: u8, br: u8, bg: u8, bb: u8) -> [u8; 4] {
     let a = a as u32;
-    if a == 0 { return (br, bg, bb, 255); }
+    if a == 0 { return [br, bg, bb, 255]; }
     let ia = 255 - a;
-    let mix = |c: u32, bc: u32| ((c * a + bc * ia) / 255) as u8;
-    (mix(r as u32, br as u32), mix(g as u32, bg as u32), mix(b as u32, bb as u32), 255)
+    let mix = |c: u32, bc: u32| ((c * a + bc * ia + 127) / 255) as u8;
+    [mix(r as u32, br as u32), mix(g as u32, bg as u32), mix(b as u32, bb as u32), 255]
 }
 
 #[cfg(test)]
@@ -352,6 +342,21 @@ mod tests {
         let path = tmp_dir().join(name);
         img.save(&path).unwrap();
         path
+    }
+
+    #[test]
+    fn export_keeps_straight_rgba_for_transparent_png() {
+        let c = Color32::from_rgba_unmultiplied(0, 0, 255, 128);
+        assert_eq!(
+            export_pixel(c, ExportBg::Transparent, [200, 200, 200]),
+            [0, 0, 255, 128],
+            "PNG хранит неумноженные на альфу каналы"
+        );
+        assert_eq!(
+            export_pixel(c, ExportBg::White, [200, 200, 200]),
+            [127, 127, 255, 255],
+            "полупрозрачный цвет смешивается с фоном без двойного умножения"
+        );
     }
 
     #[test]

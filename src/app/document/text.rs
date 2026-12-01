@@ -140,8 +140,14 @@ pub(crate) fn draw_text(
                             let px = pen_x + cx as i32 * scale + sx;
                             let py = y + cy as i32 * scale + sy;
                             if px >= 0 && px < w && py >= 0 && py < h {
-                                pixels[(py * w + px) as usize] = color;
-                                any_drawn = true;
+                                let i = (py * w + px) as usize;
+                                // Text uses the selected colour just like the
+                                // brush: translucent glyphs blend, alpha 0
+                                // leaves the layer untouched.
+                                if color.a() > 0 {
+                                    pixels[i] = crate::color::blend_over(color, pixels[i]);
+                                    any_drawn = true;
+                                }
                             }
                         }
                     }

@@ -206,13 +206,17 @@ switching tabs. Copying a floating paste does not commit it in the source tab.
 
 ### Canvas and compositing
 
-- `composite()` flattens visible layers for the active frame. Transparent
-  pixels are skipped; the topmost non-transparent pixel wins.
+- `composite()` flattens visible layers for the active frame with normal
+  source-over alpha blending: layers are walked bottom-to-top, so translucent
+  pixels show the colours underneath instead of replacing them.
 - `composite_at(frame)` does the same for an arbitrary frame (used by the
   timeline and sprite-sheet export).
 - `composite_display()` additionally bakes the checkerboard pattern into the
-  display buffer and blends semi-transparent pixels against it. This buffer is
+  display buffer and blends the composited pixel against it. This buffer is
   uploaded to an egui texture with `TextureOptions::NEAREST`.
+- All of these share `crate::color::blend_over()`, which works on straight
+  sRGB channels — egui stores `Color32` premultiplied in linear space, so
+  multiplying `Color32::r()` by alpha again would darken translucent pixels.
 - The display buffer is rebuilt only when `canvas_dirty` is set, when the
   checkerboard cell size changes with zoom, or while a selection/canvas move or
   transform preview is active.
@@ -404,8 +408,11 @@ the next launch.
   blending directly into the display buffer, avoiding per-cell rectangles at
   draw time.
 - **Bresenham strokes.** `paint_line()` fills gaps between pointer samples.
-- **Pointer reset.** `last_px_*` is cleared when the pointer leaves the canvas
-  or a dialog opens, preventing spurious connecting lines when it re-enters.
+  Translucent dabs are blended once per pixel (`stroke_touched`), so a single
+  stroke does not get progressively darker where dabs overlap.
+- **Pointer reset.** `last_px_*` and `stroke_touched` are cleared when the
+  pointer leaves the canvas or a dialog opens, preventing spurious connecting
+  lines when it re-enters.
 - **Effect previews.** The preview source is downscaled with nearest-neighbour
   sampling to 64 px. Small layers are recomputed every frame; large layers only
   when parameters change and at most every 0.4 seconds.
