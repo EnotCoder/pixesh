@@ -116,6 +116,10 @@ pub struct PixeshApp {
     /// Where the drag started — the move is cancelled if dropped in the same place
     pub(crate) drag_from_edge: Edge,
     pub(crate) show_quit_dialog: bool,
+    /// Last fullscreen state reported by the viewport, synced every frame.
+    pub(crate) fullscreen: bool,
+    /// Set by the F11 action; the viewport command is sent after key handling.
+    pub(crate) fullscreen_changed: bool,
     /// "Clear all layers?" confirmation, opened by X or the toolbar button.
     pub(crate) show_clear_confirm: bool,
     pub(crate) show_welcome: bool,
@@ -219,6 +223,8 @@ impl PixeshApp {
             dragging_panel: None,
             drag_from_edge: Edge::Top,
             show_quit_dialog: false,
+            fullscreen: false,
+            fullscreen_changed: false,
             show_clear_confirm: false,
             welcome_show_again: prefs.welcome_show_again,
             show_welcome: prefs.welcome_show_again,

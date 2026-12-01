@@ -16,6 +16,7 @@ const DESCRIPTION_X: f32 = 230.0;
 const SECTIONS: &[(Action, &str)] = &[
     (Action::Undo, "Edit & layers"),
     (Action::Export, "Canvas & tabs"),
+    (Action::ToggleFullscreen, "Window"),
     (Action::ToolBrush, "Tools"),
     (Action::HsvValueUp, "Colour"),
     (Action::FramePrev, "Frames & animation"),
@@ -54,6 +55,7 @@ fn description(action: Action) -> &'static str {
         Action::ColorInput => "Live RGB / hex colour entry",
         Action::OpenFile => "Open an image in a new tab",
         Action::NextTab => "Switch to the next tab",
+        Action::ToggleFullscreen => "Toggle fullscreen",
         Action::ToolBrush => "Brush tool",
         Action::ToolEraser => "Eraser tool",
         Action::ToolFill => "Fill tool",

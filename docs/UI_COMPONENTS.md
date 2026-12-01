@@ -431,6 +431,7 @@ zoom, arrow panning and the Alt eyedropper are fixed by the widgets themselves.
 | `Ctrl+Shift+D` | Deselect (moved from `Ctrl+D`) |
 | `Ctrl+K` | Open the live RGB/hex colour entry; typing a valid `r,g,b[,a]` or `#RRGGBB[AA]` applies immediately without a history entry; `Enter`/`Esc` close |
 | `Ctrl+Tab` | Next tab |
+| `F11` | Toggle fullscreen |
 | `Ctrl+A` | Select the whole canvas |
 | `Ctrl+C` / `Y` | Copy the selection into the shared clipboard (works across tabs, no commit needed) |
 | `Ctrl+V` / `P` | Paste as a floating selection in the active tab |

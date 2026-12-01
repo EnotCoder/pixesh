@@ -9,6 +9,9 @@ use crate::app::state::color::format_rgb_input;
 impl PixeshApp {
     pub(crate) fn handle_input(&mut self, ctx: &egui::Context) {
         let text_focused = ctx.memory(|m| m.focused().is_some());
+        // F11 toggles fullscreen. The current state comes from the window so
+        // leaving fullscreen with an OS shortcut is respected as well.
+        self.fullscreen = ctx.input(|i| i.viewport().fullscreen.unwrap_or(false));
         // clear the status-bar hint once it has expired
         let now = ctx.input(|i| i.time);
         if now > self.status_hint_until {
@@ -31,6 +34,13 @@ impl PixeshApp {
                 }
             }
         });
+
+        // A viewport command must not be sent while the input is borrowed, so
+        // the action only records the new state and it is applied here.
+        if self.fullscreen_changed {
+            self.fullscreen_changed = false;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.fullscreen));
+        }
 
         // scroll zoom / brush size.
         // While a dialog is open, the wheel should scroll the panel inside it
@@ -143,6 +153,10 @@ impl PixeshApp {
                 self.show_resize = true;
             }
             Action::Panels => self.show_panels = !self.show_panels,
+            Action::ToggleFullscreen => {
+                self.fullscreen = !self.fullscreen;
+                self.fullscreen_changed = true;
+            }
             Action::Settings => self.show_settings = !self.show_settings,
             Action::Help => self.show_help = !self.show_help,
             Action::Scale => {
@@ -569,6 +583,38 @@ mod tests {
         app.show_help = true;
         press(&mut app, Key::Escape, Modifiers::NONE);
         assert!(!app.show_help);
+    }
+
+    #[test]
+    fn f11_toggles_fullscreen_even_with_a_dialog_open() {
+        let mut app = PixeshApp::new();
+        app.show_welcome = false;
+        app.show_help = true; // F11 has a Global guard, unlike most shortcuts
+
+        let ctx = egui::Context::default();
+        let _ = ctx.run(RawInput::default(), |_| {});
+        let output = ctx.run(
+            RawInput {
+                events: vec![Event::Key {
+                    key: Key::F11,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                }],
+                ..Default::default()
+            },
+            |ctx| app.handle_input(ctx),
+        );
+
+        assert!(app.fullscreen);
+        assert!(
+            output.viewport_output.values().any(|v| v
+                .commands
+                .iter()
+                .any(|c| matches!(c, egui::ViewportCommand::Fullscreen(true)))),
+            "F11 must ask the window to enter fullscreen"
+        );
     }
 
     #[test]

@@ -85,7 +85,7 @@ pub(crate) enum Action {
     BrushUp, BrushDown,
     AddLayer, RemoveLayer,
     Export, Resize, Panels, Settings, Help, Scale, Effects,
-    NewTab, ColorInput, OpenFile, NextTab,
+    NewTab, ColorInput, OpenFile, NextTab, ToggleFullscreen,
     ToolBrush, ToolEraser, ToolFill, ToolSelect, ToolMove, ToolText,
     ToggleGrid,
     HsvValueUp, HsvValueDown,
@@ -122,6 +122,7 @@ impl Action {
             Self::ColorInput => "color_input",
             Self::OpenFile => "open_file",
             Self::NextTab => "next_tab",
+            Self::ToggleFullscreen => "toggle_fullscreen",
             Self::ToolBrush => "tool_brush",
             Self::ToolEraser => "tool_eraser",
             Self::ToolFill => "tool_fill",
@@ -175,7 +176,7 @@ impl Action {
     pub(crate) fn guard(self) -> Guard {
         match self {
             Self::Undo | Self::Redo | Self::Effects | Self::NextTab
-            | Self::Delete | Self::Escape
+            | Self::Delete | Self::Escape | Self::ToggleFullscreen
             | Self::Copy | Self::Paste => Guard::Global,
             Self::BrushUp | Self::BrushDown | Self::AddLayer | Self::RemoveLayer
             | Self::NewTab | Self::ColorInput | Self::Deselect | Self::CloseTab
@@ -201,6 +202,7 @@ pub(crate) const ALL: &[Action] = &[
     Action::AddLayer, Action::RemoveLayer, Action::Export, Action::Resize,
     Action::Panels, Action::Settings, Action::Help, Action::Scale, Action::Effects,
     Action::NewTab, Action::ColorInput, Action::OpenFile, Action::NextTab,
+    Action::ToggleFullscreen,
     Action::ToolBrush, Action::ToolEraser, Action::ToolFill, Action::ToolSelect,
     Action::ToolMove, Action::ToolText, Action::ToggleGrid,
     Action::HsvValueUp, Action::HsvValueDown, Action::HsvSatDown, Action::HsvSatUp,

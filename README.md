@@ -98,6 +98,7 @@ pixesh --version
 | `Ctrl+Shift+D` | Deselect |
 | `Ctrl+K` | Enter a colour live from the keyboard: `r,g,b[,a]` or `#RRGGBB[AA]`; `Enter`/`Esc` close. No undo/history entry |
 | `Ctrl+Tab` | Next tab |
+| `F11` | Toggle fullscreen |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
 | `Ctrl+Shift+R` | Reload the Lua config |
 | `G` | Toggle grid |

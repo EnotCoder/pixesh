@@ -75,6 +75,7 @@ keys = {
     color_input     = "Ctrl+K",
     open_file       = "Ctrl+O",
     next_tab        = "Ctrl+Tab",
+    toggle_fullscreen = "F11",      -- borderless fullscreen
 
     tool_brush      = "B",
     tool_eraser     = "E",

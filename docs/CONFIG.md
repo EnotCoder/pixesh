@@ -66,6 +66,7 @@ cannot be changed from Lua:
 | `color_input` | `Ctrl+K` | Clean | Live RGB/hex entry |
 | `open_file` | `Ctrl+O` | DialogFree | Open image dialog |
 | `next_tab` | `Ctrl+Tab` | Global | Next tab |
+| `toggle_fullscreen` | `F11` | Global | Toggle fullscreen |
 | `tool_brush` | `B` | Bare | Brush tool |
 | `tool_eraser` | `E` | Bare | Eraser tool |
 | `tool_fill` | `F` | Bare | Fill tool |
