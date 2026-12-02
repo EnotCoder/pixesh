@@ -544,18 +544,11 @@ pub(crate) fn load_error() -> Option<String> {
     ERROR.read().expect("config lock poisoned").clone()
 }
 
-/// Resolve the config path: `--config PATH` / `--config=PATH`, otherwise
-/// `$XDG_CONFIG_HOME/pixesh/config.lua` or `~/.config/pixesh/config.lua`.
-pub(crate) fn config_path() -> PathBuf {
-    let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
-    for (i, arg) in args.iter().enumerate().skip(1) {
-        let text = arg.to_string_lossy();
-        if let Some(value) = text.strip_prefix("--config=") {
-            return PathBuf::from(value);
-        }
-        if text == "--config" {
-            if let Some(next) = args.get(i + 1) { return PathBuf::from(next); }
-        }
+/// Resolve the config path: the explicit `--config` value when given,
+/// otherwise `$XDG_CONFIG_HOME/pixesh/config.lua` or `~/.config/pixesh/config.lua`.
+pub(crate) fn config_path(explicit: Option<&std::path::Path>) -> PathBuf {
+    if let Some(path) = explicit {
+        return path.to_path_buf();
     }
     #[cfg(windows)]
     if let Some(appdata) = std::env::var_os("APPDATA") {
@@ -563,11 +556,10 @@ pub(crate) fn config_path() -> PathBuf {
             return PathBuf::from(appdata).join("pixesh").join("config.lua");
         }
     }
-    if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
-        if !xdg.is_empty() {
+    if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME")
+        && !xdg.is_empty() {
             return PathBuf::from(xdg).join("pixesh").join("config.lua");
         }
-    }
     let home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("EXTERNAL_STORAGE"))
         .unwrap_or_default();
@@ -579,12 +571,11 @@ pub(crate) fn config_path() -> PathBuf {
 pub(crate) fn init(path: PathBuf) {
     let _ = PATH.set(path.clone());
     if !path.exists() {
-        if let Some(dir) = path.parent() {
-            if let Err(e) = std::fs::create_dir_all(dir) {
+        if let Some(dir) = path.parent()
+            && let Err(e) = std::fs::create_dir_all(dir) {
                 set_error(format!("cannot create {}: {e}", dir.display()));
                 return;
             }
-        }
         if let Err(e) = std::fs::write(&path, TEMPLATE) {
             set_error(format!("cannot write {}: {e}", path.display()));
             return;
@@ -595,7 +586,7 @@ pub(crate) fn init(path: PathBuf) {
 
 /// Re-read the file chosen at startup. Returns a human-readable status.
 pub(crate) fn reload() -> Result<String, String> {
-    let path = PATH.get().cloned().unwrap_or_else(config_path);
+    let path = PATH.get().cloned().unwrap_or_else(|| config_path(None));
     match std::fs::read_to_string(&path) {
         Err(e) => {
             let msg = format!("cannot read {}: {e}", path.display());

@@ -75,7 +75,7 @@ fn translucent_brush_blends_with_pixels_already_on_the_layer() {
     doc.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square);
     doc.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square);
 
-    let px = doc.layers[0].cels[0][1 * 4 + 1];
+    let px = doc.layers[0].cels[0][4 + 1];
     assert_eq!(
         px.to_srgba_unmultiplied(),
         [127, 0, 128, 255],
@@ -88,7 +88,7 @@ fn one_translucent_stroke_does_not_build_up_on_overlapping_dabs() {
     let mut doc = Document::new_sized("t", 4, 4);
     doc.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square);
     doc.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square);
-    let single = doc.layers[0].cels[0][1 * 4 + 1];
+    let single = doc.layers[0].cels[0][4 + 1];
 
     let mut doc2 = Document::new_sized("t", 4, 4);
     doc2.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square);
@@ -96,7 +96,7 @@ fn one_translucent_stroke_does_not_build_up_on_overlapping_dabs() {
     doc2.paint_line(1, 1, 3, 1, half_blue(), 1.0, BrushShape::Square);
 
     assert_eq!(
-        doc2.layers[0].cels[0][1 * 4 + 1], single,
+        doc2.layers[0].cels[0][4 + 1], single,
         "перекрывающиеся мазки одного штриха не должны затемнять пиксель"
     );
 }

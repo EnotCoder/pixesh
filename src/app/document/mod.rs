@@ -17,6 +17,7 @@ use std::sync::Arc;
 use eframe::egui::{self, Color32, Pos2, Vec2};
 
 // ── Layer / Snapshot ─────────────────────────────────
+#[derive(Clone)]
 pub(crate) struct Layer {
     pub(crate) name: String,
     // one pixel buffer ("cel") per animation frame
@@ -24,14 +25,8 @@ pub(crate) struct Layer {
     pub(crate) visible: bool,
 }
 
-pub(crate) struct SnapshotLayer {
-    pub(crate) name: String,
-    pub(crate) cels: Vec<Arc<Vec<Color32>>>,
-    pub(crate) visible: bool,
-}
-
 pub(crate) struct Snapshot {
-    pub(crate) layers: Vec<SnapshotLayer>,
+    pub(crate) layers: Vec<Layer>,
     pub(crate) active: usize,
     pub(crate) frames: usize,
     pub(crate) active_frame: usize,
@@ -142,40 +137,18 @@ fn logo_pixels(w: usize, h: usize) -> Option<Vec<Color32>> {
 }
 
 impl Document {
+    /// Empty document of the requested size.
     pub(crate) fn new_sized(name: &str, w: usize, h: usize) -> Self {
-        let mut doc = Document::new(name);
-        doc.width = w;
-        doc.height = h;
-        doc.layers[0].cels = vec![Arc::new(vec![Color32::TRANSPARENT; w * h])];
-        doc
-    }
-
-    /// Default document: a clean 32×32 canvas filled with the owl from
-    /// `img/pixel_logo.png`. This exists so that on startup and when the last
-    /// tab is closed the canvas does not look like an empty grey square.
-    pub(crate) fn new_logo(name: &str) -> Self {
-        let mut doc = Document::new_sized(name, MASCOT_SIDE, MASCOT_SIDE);
-        // The length is checked in place: if the sizes ever diverge from the
-        // image size, the document stays empty instead of panicking on an index.
-        if let Some(px) = logo_pixels(doc.width, doc.height)
-            .filter(|px| px.len() == doc.width * doc.height)
-        {
-            doc.layers[0].cels[0] = Arc::new(px);
-        }
-        doc
-    }
-
-    pub(crate) fn new(name: &str) -> Self {
         Self {
             name: name.into(),
             layers: vec![Layer {
                 name: "Background".into(),
-                cels: vec![Arc::new(vec![Color32::TRANSPARENT; 16 * 16])],
+                cels: vec![Arc::new(vec![Color32::TRANSPARENT; w * h])],
                 visible: true,
             }],
             active_layer: 0,
-            width: 16,
-            height: 16,
+            width: w,
+            height: h,
             frames: 1,
             active_frame: 0,
             playing: false,
@@ -216,5 +189,25 @@ impl Document {
             transform_orig_rect: None,
             transform_corner: None,
         }
+    }
+
+    /// Default document: a clean 16×16 canvas.
+    pub(crate) fn new(name: &str) -> Self {
+        Self::new_sized(name, 16, 16)
+    }
+
+    /// Default document with the owl from `img/pixel_logo.png` painted on it.
+    /// This exists so that on startup and when the last tab is closed the
+    /// canvas does not look like an empty grey square.
+    pub(crate) fn new_logo(name: &str) -> Self {
+        let mut doc = Self::new_sized(name, MASCOT_SIDE, MASCOT_SIDE);
+        // The length is checked in place: if the sizes ever diverge from the
+        // image size, the document stays empty instead of panicking on an index.
+        if let Some(px) = logo_pixels(doc.width, doc.height)
+            .filter(|px| px.len() == doc.width * doc.height)
+        {
+            doc.layers[0].cels[0] = Arc::new(px);
+        }
+        doc
     }
 }

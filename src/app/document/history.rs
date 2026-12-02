@@ -1,14 +1,10 @@
-use super::{Document, Snapshot, SnapshotLayer};
+use super::{Document, Snapshot};
 
 impl Document {
     pub(crate) fn push_undo(&mut self) {
         self.unsaved = true;
         self.undo_stack.push(Snapshot {
-            layers: self.layers.iter().map(|l| SnapshotLayer {
-                name: l.name.clone(),
-                cels: l.cels.clone(),
-                visible: l.visible,
-            }).collect(),
+            layers: self.layers.clone(),
             active: self.active_layer,
             frames: self.frames,
             active_frame: self.active_frame,
@@ -29,14 +25,10 @@ impl Document {
     pub(crate) fn undo(&mut self) {
         if let Some(state) = self.undo_stack.pop() {
             self.redo_stack.push(Snapshot {
-                layers: self.layers.iter().map(|l| SnapshotLayer {
-                    name: l.name.clone(),
-                    cels: l.cels.clone(),
-                    visible: l.visible,
-                }).collect(),
+                layers: self.layers.clone(),
                 active: self.active_layer,
-            frames: self.frames,
-            active_frame: self.active_frame,
+                frames: self.frames,
+                active_frame: self.active_frame,
                 width: self.width,
                 height: self.height,
                 sel: self.sel,
@@ -52,14 +44,10 @@ impl Document {
     pub(crate) fn redo(&mut self) {
         if let Some(state) = self.redo_stack.pop() {
             self.undo_stack.push(Snapshot {
-                layers: self.layers.iter().map(|l| SnapshotLayer {
-                    name: l.name.clone(),
-                    cels: l.cels.clone(),
-                    visible: l.visible,
-                }).collect(),
+                layers: self.layers.clone(),
                 active: self.active_layer,
-            frames: self.frames,
-            active_frame: self.active_frame,
+                frames: self.frames,
+                active_frame: self.active_frame,
                 width: self.width,
                 height: self.height,
                 sel: self.sel,
@@ -73,16 +61,11 @@ impl Document {
     }
 
     fn restore_snapshot(&mut self, state: super::Snapshot) {
-        use super::Layer;
         self.width = state.width;
         self.height = state.height;
         self.frames = state.frames;
         self.active_frame = state.active_frame.min(state.frames.saturating_sub(1));
-        self.layers = state.layers.into_iter().map(|sl| Layer {
-            name: sl.name,
-            cels: sl.cels,
-            visible: sl.visible,
-        }).collect();
+        self.layers = state.layers;
         self.active_layer = state.active.min(self.layers.len().saturating_sub(1));
         self.sel = state.sel;
         self.sel_buffer = state.sel_buffer;

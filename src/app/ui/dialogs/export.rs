@@ -118,11 +118,10 @@ impl PixeshApp {
                         false,
                         false,
                         None,
-                    ) {
-                        if let Some(path) = rfd::FileDialog::new().set_directory(&home).pick_folder() {
+                    )
+                        && let Some(path) = rfd::FileDialog::new().set_directory(&home).pick_folder() {
                             self.docs[i].export_path = path.to_string_lossy().into();
                         }
-                    }
                 }
 
                 // scale buttons

@@ -127,17 +127,15 @@ impl PixeshApp {
                             let buttons_w = 240.0;
                             ui.add_space((ui.available_width() - buttons_w - 150.0).max(12.0));
 
-                            if btn_min_w(ui, "<", 32.0) {
-                                if doc.active_frame > 0 {
+                            if btn_min_w(ui, "<", 32.0)
+                                && doc.active_frame > 0 {
                                     doc.move_frame(doc.active_frame, doc.active_frame - 1);
                                 }
-                            }
                             ui.add_space(4.0);
-                            if btn_min_w(ui, ">", 32.0) {
-                                if doc.active_frame + 1 < doc.frames {
+                            if btn_min_w(ui, ">", 32.0)
+                                && doc.active_frame + 1 < doc.frames {
                                     doc.move_frame(doc.active_frame, doc.active_frame + 1);
                                 }
-                            }
                             ui.add_space(4.0);
                             if btn_min_w(ui, "Add", 48.0) {
                                 doc.add_frame_blank();
@@ -186,7 +184,7 @@ impl PixeshApp {
                                 p.text(
                                     Pos2::new(rect.min.x + 4.0, rect.min.y + th + 2.0),
                                     egui::Align2::LEFT_TOP,
-                                    &format!("{}", f + 1),
+                                    format!("{}", f + 1),
                                     crate::constants::font_id(crate::constants::FontRole::Body),
                                     if is_active { crate::constants::accent() } else { crate::constants::dim() },
                                 );

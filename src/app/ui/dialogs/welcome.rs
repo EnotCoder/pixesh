@@ -1,10 +1,10 @@
 use eframe::egui::{self, Color32, Pos2, Rect, Stroke, Vec2};
 
+use crate::app::ui::textures::Icon;
 use crate::app::{Document, PixeshApp};
 use crate::constants::*;
 use crate::ui::{
-    check_row, hint_text, load_icon_texture, section_label, text_button,
-    CheckLabelSide, WindowButton,
+    check_row, hint_text, section_label, text_button, CheckLabelSide, WindowButton,
 };
 
 use super::fit::fitted_dialog;
@@ -53,13 +53,7 @@ impl PixeshApp {
                     );
 
                     // ── logo in a framed tile ──
-                    let logo_tex = self.logo_tex.get_or_insert_with(|| {
-                        load_icon_texture(
-                            ui,
-                            "logo",
-                            include_bytes!("../../../../img/logo.png"),
-                        )
-                    });
+                    let logo_tex = self.textures.icon(ui, Icon::Logo);
                     let logo_center = Pos2::new(rect.center().x, rect.min.y + 56.0);
                     p.rect_filled(
                         Rect::from_center_size(logo_center, Vec2::splat(92.0)),

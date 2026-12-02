@@ -80,8 +80,8 @@ impl Document {
     }
 
     pub(crate) fn handle_move_press(&mut self, px: i32, py: i32) {
-        if let Some((x0, y0, x1, y1)) = self.sel {
-            if px >= x0 && px <= x1 && py >= y0 && py <= y1 {
+        if let Some((x0, y0, x1, y1)) = self.sel
+            && px >= x0 && px <= x1 && py >= y0 && py <= y1 {
                 if self.pasting {
                     self.sel_move_origin = Some((px, py));
                     self.sel_move_current = None;
@@ -105,7 +105,6 @@ impl Document {
                 self.sel_move_current = None;
                 return;
             }
-        }
         self.canvas_move_origin = Some((px, py));
         self.canvas_move_current = None;
     }
@@ -239,8 +238,8 @@ impl Document {
     }
 
     pub(crate) fn handle_select_press(&mut self, px: i32, py: i32) {
-        if let Some((x0, y0, x1, y1)) = self.sel {
-            if px >= x0 && px <= x1 && py >= y0 && py <= y1 {
+        if let Some((x0, y0, x1, y1)) = self.sel
+            && px >= x0 && px <= x1 && py >= y0 && py <= y1 {
                 if self.pasting {
                     self.sel_move_origin = Some((px, py));
                     self.sel_move_current = None;
@@ -264,7 +263,6 @@ impl Document {
                 self.sel_move_current = None;
                 return;
             }
-        }
         self.sel = None;
         self.sel_start = Some((px, py));
         self.sel_end = Some((px, py));

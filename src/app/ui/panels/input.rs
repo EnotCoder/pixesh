@@ -89,11 +89,10 @@ impl PixeshApp {
             if held && self.tool_saved.is_none() {
                 self.tool_saved = Some(self.tool);
                 self.tool = Tool::Eyedropper;
-            } else if !held {
-                if let Some(saved) = self.tool_saved.take() {
+            } else if !held
+                && let Some(saved) = self.tool_saved.take() {
                     self.tool = saved;
                 }
-            }
         });
     }
 
@@ -339,8 +338,8 @@ impl PixeshApp {
                 let has_sel = self.docs[tab].sel.is_some();
                 if has_sel && self.tool != Tool::Transform {
                     // auto-copy selection to buffer if empty
-                    if self.docs[tab].sel_buffer.is_none() {
-                        if let Some((x0, y0, x1, y1)) = self.docs[tab].sel {
+                    if self.docs[tab].sel_buffer.is_none()
+                        && let Some((x0, y0, x1, y1)) = self.docs[tab].sel {
                             let sw = (x1 - x0 + 1) as usize;
                             let sh = (y1 - y0 + 1) as usize;
                             let w = self.docs[tab].width;
@@ -355,7 +354,6 @@ impl PixeshApp {
                             self.docs[tab].sel_buf_w = sw;
                             self.docs[tab].sel_buf_h = sh;
                         }
-                    }
                     self.tool_saved_shift = Some(self.tool);
                     self.tool = Tool::Transform;
                     self.docs[tab].transforming = true;

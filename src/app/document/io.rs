@@ -5,12 +5,47 @@ use eframe::egui::Color32;
 use super::{Document, Layer};
 use crate::constants::ExportBg;
 
+/// Errors produced while reading or writing image files.
+///
+/// The variants keep the failing operation visible to the user instead of
+/// collapsing every failure into an opaque string.
+#[derive(Debug)]
+pub(crate) enum IoError {
+    /// The image could not be decoded.
+    Open(image::ImageError),
+    /// The image could not be encoded or written.
+    Save(image::ImageError),
+    /// The decoded image has no pixels.
+    EmptyImage,
+}
+
+impl std::fmt::Display for IoError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            IoError::Open(e) => write!(f, "failed to open: {e}"),
+            IoError::Save(e) => write!(f, "failed to save: {e}"),
+            IoError::EmptyImage => f.write_str("image has zero size"),
+        }
+    }
+}
+
+impl std::error::Error for IoError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            IoError::Open(e) | IoError::Save(e) => Some(e),
+            IoError::EmptyImage => None,
+        }
+    }
+}
+
 impl Document {
     pub(crate) fn add_layer(&mut self) {
         self.push_undo();
         self.layers.push(Layer {
             name: format!("Layer {}", self.layers.len()),
-            cels: vec![Arc::new(vec![Color32::TRANSPARENT; self.width * self.height]); self.frames],
+            cels: (0..self.frames)
+                .map(|_| Arc::new(vec![Color32::TRANSPARENT; self.width * self.height]))
+                .collect(),
             visible: true,
         });
         self.active_layer = self.layers.len() - 1;
@@ -27,12 +62,12 @@ impl Document {
         self.canvas_dirty = true;
     }
 
-    pub(crate) fn save_png(&self, path: &str, scale: u32, bg: ExportBg) -> Result<(), String> {
+    pub(crate) fn save_png(&self, path: &str, scale: u32, bg: ExportBg) -> Result<(), IoError> {
         let flat = self.composite();
         write_png(&flat, self.width, self.height, path, scale, bg)
     }
 
-    pub(crate) fn save_layer_pngs(&self, dir: &str, scale: u32, bg: ExportBg) -> Result<(), String> {
+    pub(crate) fn save_layer_pngs(&self, dir: &str, scale: u32, bg: ExportBg) -> Result<(), IoError> {
         for layer in &self.layers {
             let safe: String = layer.name.chars().map(|c| match c {
                 '/' | '\\' | ':' => '-',
@@ -44,7 +79,7 @@ impl Document {
         Ok(())
     }
 
-    pub(crate) fn save_png_sheet(&self, path: &str, scale: u32, bg: ExportBg) -> Result<(), String> {
+    pub(crate) fn save_png_sheet(&self, path: &str, scale: u32, bg: ExportBg) -> Result<(), IoError> {
         let ow = self.width;
         let oh = self.height;
         let s = scale.max(1) as usize;
@@ -62,16 +97,16 @@ impl Document {
                 for gx in 0..ow * s {
                     let fx = gx / s;
                     let c = flat[fy * ow + fx];
-                    let cb = if (fx + fy) % 2 == 0 { ck_a } else { ck_b };
+                    let cb = if (fx + fy).is_multiple_of(2) { ck_a } else { ck_b };
                     let px = export_pixel(c, bg, cb);
                     img.put_pixel((ox + gx) as u32, gy as u32, image::Rgba(px));
                 }
             }
         }
-        img.save(path).map_err(|e| format!("Failed to save: {}", e))
+        img.save(path).map_err(IoError::Save)
     }
 
-    pub(crate) fn save_frame_pngs(&self, dir: &str, base: &str, scale: u32, bg: ExportBg) -> Result<(), String> {
+    pub(crate) fn save_frame_pngs(&self, dir: &str, base: &str, scale: u32, bg: ExportBg) -> Result<(), IoError> {
         for fr in 0..self.frames {
             let name = format!("{}_{:03}.png", base, fr + 1);
             let path = format!("{}/{}", dir, name);
@@ -81,17 +116,16 @@ impl Document {
         Ok(())
     }
 
-/// Loads an image into this document. Tab name is inferred from file path.
-/// Decoding errors are returned instead of swallowed to surface failures.
-#[allow(dead_code)]
-    pub(crate) fn load_png(&mut self, path: &str) -> Result<(), String> {
+    /// Loads an image into this document. Tab name is inferred from file path.
+    /// Decoding errors are returned instead of swallowed to surface failures.
+    pub(crate) fn load_png(&mut self, path: &str) -> Result<(), IoError> {
         let img = match image::open(path) {
             Ok(i) => i.to_rgba8(),
-            Err(e) => return Err(e.to_string()),
+            Err(e) => return Err(IoError::Open(e)),
         };
         let (w, h) = img.dimensions();
         if w == 0 || h == 0 {
-            return Err("image has zero size".into());
+            return Err(IoError::EmptyImage);
         }
         self.push_undo();
         self.frames = 1;
@@ -282,7 +316,7 @@ impl Document {
     }
 }
 
-fn write_png(buf: &[Color32], ow: usize, oh: usize, path: &str, scale: u32, bg: ExportBg) -> Result<(), String> {
+fn write_png(buf: &[Color32], ow: usize, oh: usize, path: &str, scale: u32, bg: ExportBg) -> Result<(), IoError> {
     let w = ow * scale.max(1) as usize;
     let h = oh * scale.max(1) as usize;
     let s = scale.max(1) as usize;
@@ -292,12 +326,12 @@ fn write_png(buf: &[Color32], ow: usize, oh: usize, path: &str, scale: u32, bg: 
     for y in 0..h {
         for x in 0..w {
             let c = buf[(y / s) * ow + (x / s)];
-            let cb = if (x / s + y / s) % 2 == 0 { ck_a } else { ck_b };
+            let cb = if (x / s + y / s).is_multiple_of(2) { ck_a } else { ck_b };
             let px = export_pixel(c, bg, cb);
             img.put_pixel(x as u32, y as u32, image::Rgba(px));
         }
     }
-    img.save(path).map_err(|e| format!("Failed to save: {}", e))
+    img.save(path).map_err(IoError::Save)
 }
 
 /// Converts a composited pixel to the PNG background the user selected.
@@ -386,7 +420,7 @@ mod tests {
         std::fs::write(&path, b"definitely not a png").unwrap();
         let mut d = Document::new("t");
         let err = d.load_png(path.to_str().unwrap()).unwrap_err();
-        assert!(!err.is_empty(), "error string must not be empty");
+        assert!(!err.to_string().is_empty(), "error message must not be empty");
     }
 
     #[test]

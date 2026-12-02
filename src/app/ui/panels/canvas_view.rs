@@ -91,8 +91,8 @@ impl PixeshApp {
                         let sel_bw = self.docs[i].sel_buf_w;
                         let sel_bh = self.docs[i].sel_buf_h;
 
-                        if let (Some(buf), Some(origin), Some(current)) = (sel_buf_clone, sel_origin, sel_current) {
-                            if let Some((x0, y0, x1, y1)) = sel_rect {
+                        if let (Some(buf), Some(origin), Some(current)) = (sel_buf_clone, sel_origin, sel_current)
+                            && let Some((x0, y0, x1, y1)) = sel_rect {
                                 let w = self.docs[i].width as i32;
                                 let cell = checker_cell(self.docs[i].zoom);
                                 let ck_a = Color32::from_gray(200);
@@ -125,7 +125,6 @@ impl PixeshApp {
                                     }
                                 }
                             }
-                        }
 
                         if let Some((origin, current)) =
                             self.docs[i].canvas_move_origin.zip(self.docs[i].canvas_move_current)
@@ -157,7 +156,7 @@ impl PixeshApp {
                                                 c = blend_over(layer.cels[frame][sy as usize * w + sx as usize], c);
                                             }
                                         }
-                                        let cb = if ((xx / cell) + (yy / cell)) % 2 == 0 { ck_a } else { ck_b };
+                                        let cb = if ((xx / cell) + (yy / cell)).is_multiple_of(2) { ck_a } else { ck_b };
                                         preview.push(blend_over(c, cb));
                                     }
                                 }
@@ -166,8 +165,8 @@ impl PixeshApp {
                         }
 
                         // transform preview: render scaled sel_buffer into current sel rect
-                        if self.docs[i].transforming && self.docs[i].sel_buffer.is_some() {
-                            if let (Some(sel_rect), Some(orig_rect)) = (self.docs[i].sel, self.docs[i].transform_orig_rect) {
+                        if self.docs[i].transforming && self.docs[i].sel_buffer.is_some()
+                            && let (Some(sel_rect), Some(orig_rect)) = (self.docs[i].sel, self.docs[i].transform_orig_rect) {
                                 let buf_clone = self.docs[i].sel_buffer.clone();
                                 if let Some(buf) = buf_clone {
                                     let cw = self.docs[i].width as i32;
@@ -201,7 +200,6 @@ impl PixeshApp {
                                     }
                                 }
                             }
-                        }
 
                         let pixels = std::mem::take(&mut self.docs[i].display_buf);
                         let img = ColorImage { size: [self.docs[i].width, self.docs[i].height], pixels };
@@ -326,14 +324,13 @@ impl PixeshApp {
                 self.snow.paint(ui, area, self.show_snow);
 
                 // ── middle mouse pan ──
-                if resp.dragged_by(egui::PointerButton::Middle) {
-                    if let Some(pos) = resp.interact_pointer_pos() {
+                if resp.dragged_by(egui::PointerButton::Middle)
+                    && let Some(pos) = resp.interact_pointer_pos() {
                         if let Some(last) = self.docs[i].mid_pan_pos {
                             self.docs[i].pan += pos - last;
                         }
                         self.docs[i].mid_pan_pos = Some(pos);
                     }
-                }
                 if resp.drag_started() && resp.dragged_by(egui::PointerButton::Middle) {
                     self.docs[i].mid_pan_pos = resp.interact_pointer_pos();
                 }
@@ -389,8 +386,8 @@ impl PixeshApp {
                             if resp.hovered() && self.docs[i].transform_corner.is_none() {
                                 let mut grabbed: Option<usize> = None;
                                 ctx.input(|i| {
-                                    if i.pointer.any_pressed() {
-                                        if let Some(pos) = i.pointer.interact_pos() {
+                                    if i.pointer.any_pressed()
+                                        && let Some(pos) = i.pointer.interact_pos() {
                                             for (idx, &c) in corners.iter().enumerate() {
                                                 if (pos - c).length() < hit_radius {
                                                     grabbed = Some(idx);
@@ -398,7 +395,6 @@ impl PixeshApp {
                                                 }
                                             }
                                         }
-                                    }
                                 });
                                 if let Some(idx) = grabbed {
                                     self.docs[i].transform_corner = Some(idx);
@@ -407,9 +403,9 @@ impl PixeshApp {
                             }
 
                             // continuous drag — compute new rect from pointer position
-                            if let (Some(idx), Some(orig)) = (self.docs[i].transform_corner, self.docs[i].transform_orig_rect) {
-                                if resp.dragged() {
-                                    if let Some(pos) = resp.interact_pointer_pos() {
+                            if let (Some(idx), Some(orig)) = (self.docs[i].transform_corner, self.docs[i].transform_orig_rect)
+                                && resp.dragged()
+                                    && let Some(pos) = resp.interact_pointer_pos() {
                                         // convert screen pos to pixel coords
                                         let r = pos - canvas_rect.min;
                                         let px = (r.x / zoom).floor() as i32;
@@ -442,8 +438,6 @@ impl PixeshApp {
                                         self.docs[i].sel = Some((nx0, ny0, nx1, ny1));
                                         self.docs[i].canvas_dirty = true;
                                     }
-                                }
-                            }
 
                             // apply on release
                             if resp.drag_stopped() && self.docs[i].transform_corner.is_some() {
@@ -556,40 +550,37 @@ impl PixeshApp {
                     }
                     Tool::Select => {
                         if resp.drag_started() || (resp.is_pointer_button_down_on() && self.docs[i].sel_start.is_none()) {
-                            if self.docs[i].pasting && !self.docs[i].sel_move_origin.is_some() {
+                            if self.docs[i].pasting && self.docs[i].sel_move_origin.is_none() {
                                 self.docs[i].commit_pending_paste();
                             }
                             let press_pos = ctx.input(|i| i.pointer.press_origin());
-                            if let Some(pos) = press_pos {
-                                if canvas_rect.contains(pos) {
+                            if let Some(pos) = press_pos
+                                && canvas_rect.contains(pos) {
                                     let (px, py) = self.docs[i].screen_to_pixel(pos, canvas_rect.min);
                                     self.docs[i].handle_select_press(px, py);
                                 }
-                            }
                         }
-                        if resp.dragged_by(egui::PointerButton::Primary) {
-                            if let Some(p) = cp(&resp) {
+                        if resp.dragged_by(egui::PointerButton::Primary)
+                            && let Some(p) = cp(&resp) {
                                 self.docs[i].handle_select_drag(p.0, p.1);
                             }
-                        }
                         if resp.drag_stopped() {
                             self.docs[i].handle_select_release();
                         }
                     }
                     Tool::Move => {
                         if resp.drag_started() {
-                            if self.docs[i].pasting && !self.docs[i].sel_move_origin.is_some() {
+                            if self.docs[i].pasting && self.docs[i].sel_move_origin.is_none() {
                                 self.docs[i].commit_pending_paste();
                             }
                             if let Some(p) = cp(&resp) {
                                 self.docs[i].handle_move_press(p.0, p.1);
                             }
                         }
-                        if resp.dragged_by(egui::PointerButton::Primary) {
-                            if let Some(p) = cp(&resp) {
+                        if resp.dragged_by(egui::PointerButton::Primary)
+                            && let Some(p) = cp(&resp) {
                                 self.docs[i].handle_move_drag(p.0, p.1);
                             }
-                        }
                         if resp.drag_stopped() {
                             self.docs[i].handle_move_release();
                         }
@@ -598,13 +589,11 @@ impl PixeshApp {
                         self.docs[i].commit_pending_paste();
                         let paint_color = if tool == Tool::Eraser { Color32::TRANSPARENT } else { color };
                         let shift = ctx.input(|i| i.modifiers.shift);
-                        if self.docs[i].last_px_primary.is_none() {
-                            if ctx.input(|i| i.pointer.primary_down()) {
-                                if let Some(p) = cp(&resp) {
+                        if self.docs[i].last_px_primary.is_none()
+                            && ctx.input(|i| i.pointer.primary_down())
+                                && let Some(p) = cp(&resp) {
                                     self.docs[i].handle_brush_press(p.0, p.1, paint_color, brush, shape);
                                 }
-                            }
-                        }
                         if resp.dragged_by(egui::PointerButton::Primary) {
                             if let Some(p) = cp(&resp) {
                                 if shift {

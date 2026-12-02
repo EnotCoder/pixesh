@@ -73,7 +73,7 @@ impl Document {
                     if !layer.visible { continue; }
                     c = blend_over(layer.cels[self.active_frame][idx], c);
                 }
-                let cb = if ((x / cell) + (y / cell)) % 2 == 0 { ck_a } else { ck_b };
+                let cb = if ((x / cell) + (y / cell)).is_multiple_of(2) { ck_a } else { ck_b };
                 self.display_buf.push(blend_over(c, cb));
             }
         }
@@ -118,6 +118,7 @@ impl Document {
         self.canvas_dirty = true;
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn paint_line(&mut self, x0: i32, y0: i32, x1: i32, y1: i32, color: Color32, brush: f32, shape: BrushShape) {
         let idx = self.active_layer;
         if idx >= self.layers.len() { return; }

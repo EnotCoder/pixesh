@@ -55,15 +55,15 @@ impl PixeshApp {
                         child_ui.horizontal(|ui| {
                             ui.add_space(12.0);
                             ui.label("Scale:");
-                            let mut scale_val = self.text_scale as i32;
+                            let mut scale_val = self.text_scale;
                             ui.add(int_field(&mut scale_val, 1, 8, "", ""));
-                            self.text_scale = scale_val.max(1).min(8);
+                            self.text_scale = scale_val.clamp(1, 8);
                         });
 
                         // Preview sits just above the shared bottom action bar, so
                         // typing cannot shift the buttons down.
-                        if !self.text_buffer.is_empty() {
-                            if let Some((cx, cy)) = self.text_cursor {
+                        if !self.text_buffer.is_empty()
+                            && let Some((cx, cy)) = self.text_cursor {
                                 let preview = format!("@({},{})", cx, cy);
                                 let row_h = child_ui.text_style_height(&egui::TextStyle::Body);
                                 let preview_rect = egui::Rect::from_min_size(
@@ -77,14 +77,13 @@ impl PixeshApp {
                                 );
                                 preview_ui.label(egui::RichText::new(preview).color(egui::Color32::GRAY));
                             }
-                        }
                     },
                 );
 
                 match action {
                     Some(0) => {
-                        if !self.text_buffer.is_empty() {
-                            if let Some((cx, cy)) = self.text_cursor {
+                        if !self.text_buffer.is_empty()
+                            && let Some((cx, cy)) = self.text_cursor {
                                 draw_text(
                                     &mut self.docs[i],
                                     cx, cy,
@@ -93,7 +92,6 @@ impl PixeshApp {
                                     self.text_scale,
                                 );
                             }
-                        }
                         self.show_text = false;
                         self.text_buffer.clear();
                         self.text_cursor = None;

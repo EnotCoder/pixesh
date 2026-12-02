@@ -119,26 +119,25 @@ pub(crate) fn draw_text(
     let pixels = doc.pixels_mut(idx);
 
     let char_w = 5 * scale;
-    let mut pen_x = x as i32;
+    let mut pen_x = x;
     let mut any_drawn = false;
 
     for ch in text.chars() {
         let code = ch as usize;
-        if code < 32 || code > 126 { continue; }
+        if !(32..=126).contains(&code) { continue; }
         if ch == '\n' {
-            pen_x = x as i32;
+            pen_x = x;
             continue;
         }
 
         let glyph = &FONT[code - 32];
-        for cx in 0..5 {
-            let col = glyph[cx];
+        for (cx, &col) in glyph.iter().enumerate() {
             for cy in 0..7 {
                 if col & (1 << cy) != 0 {
                     for sx in 0..scale {
                         for sy in 0..scale {
                             let px = pen_x + cx as i32 * scale + sx;
-                            let py = y + cy as i32 * scale + sy;
+                            let py = y + cy * scale + sy;
                             if px >= 0 && px < w && py >= 0 && py < h {
                                 let i = (py * w + px) as usize;
                                 // Text uses the selected colour just like the
@@ -154,7 +153,7 @@ pub(crate) fn draw_text(
                 }
             }
         }
-        pen_x += char_w as i32 + scale;
+        pen_x += char_w + scale;
     }
     if any_drawn {
         doc.canvas_dirty = true;

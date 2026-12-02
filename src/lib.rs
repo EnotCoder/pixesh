@@ -1,7 +1,9 @@
 mod app;
-mod color;
-mod constants;
+mod core;
 mod ui;
+
+pub(crate) use self::core::color;
+pub(crate) use self::core::constants;
 
 use eframe::egui;
 
@@ -9,42 +11,47 @@ use eframe::egui;
 enum Cli {
     /// Print this text and exit (``--version`` / ``--help``).
     Print(&'static str),
-    /// Launch the GUI with these images opened in tabs.
-    Launch(Vec<std::path::PathBuf>),
+    /// Launch the GUI with an optional config file and images opened as tabs.
+    Launch {
+        config: Option<std::path::PathBuf>,
+        files: Vec<std::path::PathBuf>,
+    },
 }
 
 const HELP: &str = "Usage: pixesh [FILE...]\n\nOpen images in Pixesh, one tab per file.\n\n  -h, --help        Print this help\n  -V, --version     Print the version\n  --config PATH     Use a specific Lua config file\n";
 
 /// Separates CLI flags from file paths.
 fn parse_args(args: Vec<std::ffi::OsString>) -> Cli {
-    let mut paths = Vec::new();
+    let mut files = Vec::new();
+    let mut config = None;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         match arg.to_str() {
             Some("-v" | "-V" | "--version") => {
                 return Cli::Print(concat!("pixesh ", env!("CARGO_PKG_VERSION"), "\n"));
             }
-            Some("-h" | "--help") => {
-                return Cli::Print(HELP)
-            },
-            Some("-c" | "--config") => { 
-                args.next(); 
-                continue; 
+            Some("-h" | "--help") => return Cli::Print(HELP),
+            Some("-c" | "--config") => {
+                config = args.next().map(std::path::PathBuf::from);
+                continue;
             }
             _ => {}
         }
         let text = arg.to_string_lossy();
-        
-        if text.starts_with("--config=") { continue; }
+
+        if let Some(value) = text.strip_prefix("--config=") {
+            config = Some(std::path::PathBuf::from(value));
+            continue;
+        }
 
         if text.starts_with('-') && text.len() > 1 {
             eprintln!("pixesh: unknown option '{text}' (ignored)");
             continue;
         }
 
-        paths.push(std::path::PathBuf::from(arg));
+        files.push(std::path::PathBuf::from(arg));
     }
-    Cli::Launch(paths)
+    Cli::Launch { config, files }
 }
 
 /// Boot the egui app. Called from `fn main` in src/main.rs.
@@ -52,12 +59,12 @@ pub fn run_native_app(
     native_options: eframe::NativeOptions,
     args: Vec<std::ffi::OsString>,
 ) -> eframe::Result {
-    let paths = match parse_args(args) {
+    let (config, paths) = match parse_args(args) {
         Cli::Print(text) => {
             print!("{text}");
             return Ok(());
         }
-        Cli::Launch(paths) => paths,
+        Cli::Launch { config, files } => (config, files),
     };
 
     // Read the font file at compile time (located in the project root)
@@ -65,7 +72,7 @@ pub fn run_native_app(
 
     // The first launch writes a documented default config; later launches and
     // Ctrl+Shift+R parse the file. A broken file leaves the defaults in place.
-    app::lua_config::init(app::lua_config::config_path());
+    app::lua_config::init(app::lua_config::config_path(config.as_deref()));
 
     eframe::run_native(
         "Pixesh",
@@ -116,9 +123,9 @@ pub fn run_native_app(
 mod tests {
     use super::*;
 
-    fn launch(args: &[&str]) -> Vec<std::path::PathBuf> {
+    fn launch(args: &[&str]) -> (Option<std::path::PathBuf>, Vec<std::path::PathBuf>) {
         match parse_args(args.iter().map(std::ffi::OsString::from).collect()) {
-            Cli::Launch(paths) => paths,
+            Cli::Launch { config, files } => (config, files),
             Cli::Print(_) => panic!("expected a launch, got an early exit"),
         }
     }
@@ -127,10 +134,13 @@ mod tests {
     fn files_from_argv_become_paths() {
         assert_eq!(
             launch(&["one.png", "dir/two.jpg"]),
-            vec![
-                std::path::PathBuf::from("one.png"),
-                std::path::PathBuf::from("dir/two.jpg")
-            ]
+            (
+                None,
+                vec![
+                    std::path::PathBuf::from("one.png"),
+                    std::path::PathBuf::from("dir/two.jpg")
+                ]
+            )
         );
     }
 
@@ -146,7 +156,7 @@ mod tests {
     fn unknown_flags_do_not_become_files() {
         assert_eq!(
             launch(&["--unknown", "pic.png"]),
-            vec![std::path::PathBuf::from("pic.png")]
+            (None, vec![std::path::PathBuf::from("pic.png")])
         );
     }
 
@@ -154,11 +164,19 @@ mod tests {
     fn config_flag_and_its_path_are_not_opened_as_images() {
         assert_eq!(
             launch(&["--config", "my.lua", "pic.png"]),
-            vec![std::path::PathBuf::from("pic.png")]
+            (
+                Some(std::path::PathBuf::from("my.lua")),
+                vec![std::path::PathBuf::from("pic.png")]
+            )
         );
         assert_eq!(
             launch(&["--config=my.lua"]),
-            Vec::<std::path::PathBuf>::new()
+            (Some(std::path::PathBuf::from("my.lua")), Vec::new())
         );
+    }
+
+    #[test]
+    fn config_short_and_long_forms_are_equivalent() {
+        assert_eq!(launch(&["-c", "my.lua"]), launch(&["--config=my.lua"]));
     }
 }

@@ -44,17 +44,15 @@ impl PixeshApp {
             self.dragging_panel = Some(p);
             self.drag_from_edge = self.edge_of(p);
         }
-        if resp.dragged() {
-            if let Some(pos) = ui.input(|i| i.pointer.interact_pos()) {
+        if resp.dragged()
+            && let Some(pos) = ui.input(|i| i.pointer.interact_pos()) {
                 self.drop_edge = edge_at(pos, p, ui.ctx().screen_rect());
             }
-        }
         if resp.drag_stopped() {
-            if let Some(target) = self.drop_edge {
-                if target != self.drag_from_edge {
+            if let Some(target) = self.drop_edge
+                && target != self.drag_from_edge {
                     self.set_edge(p, target);
                 }
-            }
             self.cancel_panel_drag();
         }
     }

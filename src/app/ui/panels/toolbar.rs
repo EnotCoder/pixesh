@@ -1,6 +1,7 @@
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2, epaint};
 use eframe::egui::epaint::Vertex;
 
+use crate::app::ui::textures::Icon;
 use crate::constants::*;
 use crate::ui::*;
 use crate::app::PixeshApp;
@@ -62,9 +63,7 @@ impl PixeshApp {
             ui.add_space(6.0);
 
             // logo
-            let logo_tex = self.logo_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "logo", include_bytes!("../../../img/logo.png"))
-            });
+            let logo_tex = self.textures.icon(ui, Icon::Logo);
             let logo_sz = Vec2::splat((crate::constants::row_h() + 6.0) * 1.5);
             let (lr, lresp) = ui.allocate_exact_size(logo_sz, Sense::click());
             let t_logo = ui.ctx().animate_bool(lresp.id, lresp.hovered());
@@ -114,34 +113,22 @@ impl PixeshApp {
             ui.add_space(4.0);
 
             // tool icons
-            let brush_tex = self.brush_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "brush_icon", include_bytes!("../../../tex/tools/brush.png"))
-            });
+            let brush_tex = self.textures.icon(ui, Icon::Brush);
             if icon_btn_tip(ui, brush_tex.id(), self.tool == Tool::Brush, "Brush (B)") { self.tool = Tool::Brush; }
 
-            let eraser_tex = self.eraser_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "eraser_icon", include_bytes!("../../../tex/tools/eraser.png"))
-            });
+            let eraser_tex = self.textures.icon(ui, Icon::Eraser);
             if icon_btn_tip(ui, eraser_tex.id(), self.tool == Tool::Eraser, "Eraser (E)") { self.tool = Tool::Eraser; }
 
-            let fill_tex = self.fill_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "fill_icon", include_bytes!("../../../tex/tools/fill.png"))
-            });
+            let fill_tex = self.textures.icon(ui, Icon::Fill);
             if icon_btn_tip(ui, fill_tex.id(), self.tool == Tool::Fill, "Fill (F)") { self.tool = Tool::Fill; }
 
-            let drop_tex = self.drop_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "drop_icon", include_bytes!("../../../tex/tools/drop.png"))
-            });
+            let drop_tex = self.textures.icon(ui, Icon::Drop);
             if icon_btn_tip(ui, drop_tex.id(), self.tool == Tool::Eyedropper, "Eyedropper (A)") { self.tool = Tool::Eyedropper; }
 
-            let select_tex = self.select_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "select_icon", include_bytes!("../../../tex/tools/select.png"))
-            });
+            let select_tex = self.textures.icon(ui, Icon::Select);
             if icon_btn_tip(ui, select_tex.id(), self.tool == Tool::Select, "Select (R)") { self.tool = Tool::Select; }
 
-            let move_tex = self.move_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "move_icon", include_bytes!("../../../tex/tools/move.png"))
-            });
+            let move_tex = self.textures.icon(ui, Icon::Move);
             if icon_btn_tip(ui, move_tex.id(), self.tool == Tool::Move, "Move (M)") { self.tool = Tool::Move; }
 
             // Text tool
@@ -204,9 +191,7 @@ impl PixeshApp {
             // clear
             separator(ui);
 
-            let clear_tex = self.clear_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "clear_icon", include_bytes!("../../../tex/tools/clear.png"))
-            });
+            let clear_tex = self.textures.icon(ui, Icon::Clear);
             if icon_btn_tip(ui, clear_tex.id(), false, "Clear All Layers (X)") {
                 self.show_clear_confirm = true;
             }
@@ -234,18 +219,14 @@ impl PixeshApp {
             }
             ui.add_space(6.0);
 
-            let mh_tex = self.mirror_h_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "mirror_h", include_bytes!("../../../tex/transform/mirror_h.png"))
-            });
+            let mh_tex = self.textures.icon(ui, Icon::MirrorH);
             if icon_btn_tip(ui, mh_tex.id(), false, "Mirror Horizontal") {
                 let doc = &mut self.docs[self.active_tab];
                 doc.push_undo();
                 doc.mirror_horizontal();
             }
 
-            let mv_tex = self.mirror_v_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "mirror_v", include_bytes!("../../../tex/transform/mirror_v.png"))
-            });
+            let mv_tex = self.textures.icon(ui, Icon::MirrorV);
             if icon_btn_tip(ui, mv_tex.id(), false, "Mirror Vertical") {
                 let doc = &mut self.docs[self.active_tab];
                 doc.push_undo();
@@ -311,18 +292,14 @@ impl PixeshApp {
                     crate::constants::font_id(crate::constants::FontRole::Label),
                 );
 
-                let round_brush_tex = self.round_brush_tex.get_or_insert_with(|| {
-                    load_icon_texture(ui, "round_brush_icon", include_bytes!("../../../tex/tools/round_brush.png"))
-                });
+                let round_brush_tex = self.textures.icon(ui, Icon::RoundBrush);
                 if icon_btn_tip(ui, round_brush_tex.id(), self.brush_shape == BrushShape::Round, "Round brush") {
                      self.brush_shape = BrushShape::Round; 
                 }
 
                 ui.add_space(6.0);
 
-                let square_brush_tex = self.square_brush_tex.get_or_insert_with(|| {
-                    load_icon_texture(ui, "square_brush_icon", include_bytes!("../../../tex/tools/square_brush.png"))
-                });
+                let square_brush_tex = self.textures.icon(ui, Icon::SquareBrush);
                 if icon_btn_tip(ui, square_brush_tex.id(), self.brush_shape == BrushShape::Square, "Square brush") {
                      self.brush_shape = BrushShape::Square; 
                 }
@@ -367,9 +344,7 @@ impl PixeshApp {
                             let tab_w = label_w + close_w;
 
                             let (tab_id, tab_rect) = ui.allocate_space(Vec2::new(tab_w, tab_h));
-                            let close_tex = self.tab_close_tex.get_or_insert_with(|| {
-                                load_icon_texture(ui, "tab_close", include_bytes!("../../../tex/tools/clear.png"))
-                            });
+                            let close_tex = self.textures.icon(ui, Icon::TabClose);
                             let (tab_clicked, close_clicked) = tab_button(
                                 ui,
                                 tab_id,
@@ -399,9 +374,7 @@ impl PixeshApp {
 
             // "+" button to create new tab — texture template
             let (plus_id, plus_rect) = ui.allocate_space(Vec2::new(plus_w, tab_h));
-            let tab_plus_tex = self.tab_plus_tex.get_or_insert_with(|| {
-                load_icon_texture(ui, "tab_plus", include_bytes!("../../../tex/layers/plus_layer.png"))
-            });
+            let tab_plus_tex = self.textures.icon(ui, Icon::TabPlus);
             if texture_button(ui, plus_id, plus_rect, tab_plus_tex.id(), false, None) {
                 self.new_blank_tab();
             }

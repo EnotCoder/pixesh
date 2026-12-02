@@ -17,6 +17,7 @@ use eframe::egui::{self, Color32};
 use crate::app::document::clipboard::Clipboard;
 use crate::app::document::Document;
 use crate::app::effects;
+use crate::app::ui::textures::TextureCache;
 use crate::constants::*;
 
 // ── App ──────────────────────────────────────────────
@@ -51,27 +52,8 @@ pub struct PixeshApp {
     pub(crate) tool_saved: Option<Tool>,
     pub(crate) tool_saved_shift: Option<Tool>,
 
-    pub(crate) brush_tex: Option<egui::TextureHandle>,
-    pub(crate) eraser_tex: Option<egui::TextureHandle>,
-    pub(crate) fill_tex: Option<egui::TextureHandle>,
-    pub(crate) drop_tex: Option<egui::TextureHandle>,
-    pub(crate) clear_tex: Option<egui::TextureHandle>,
-    pub(crate) logo_tex: Option<egui::TextureHandle>,
-    pub(crate) sv_tex: Option<egui::TextureHandle>,
-    pub(crate) sv_tex_h: f32,
-    pub(crate) select_tex: Option<egui::TextureHandle>,
-    pub(crate) move_tex: Option<egui::TextureHandle>,
-    pub(crate) h_tex: Option<egui::TextureHandle>,
-    pub(crate) mirror_h_tex: Option<egui::TextureHandle>,
-    pub(crate) mirror_v_tex: Option<egui::TextureHandle>,
-    pub(crate) round_brush_tex: Option<egui::TextureHandle>,
-    pub(crate) square_brush_tex: Option<egui::TextureHandle>,
-    pub(crate) plus_layer_tex: Option<egui::TextureHandle>,
-    pub(crate) minus_layer_tex: Option<egui::TextureHandle>,
-    pub(crate) clone_layer_tex: Option<egui::TextureHandle>,
-    pub(crate) set_all_tex: Option<egui::TextureHandle>,
-    pub(crate) tab_close_tex: Option<egui::TextureHandle>,
-    pub(crate) tab_plus_tex: Option<egui::TextureHandle>,
+    /// Lazily loaded icons and HSV-picker textures.
+    pub(crate) textures: TextureCache,
 
     pub(crate) show_resize: bool,
     pub(crate) resize_w: f32,
@@ -194,15 +176,7 @@ impl PixeshApp {
             tool: prefs.tool,
             tool_saved: None,
             tool_saved_shift: None,
-            brush_tex: None, eraser_tex: None, fill_tex: None,
-            drop_tex: None, clear_tex: None, logo_tex: None,
-            round_brush_tex: None, square_brush_tex: None,
-            sv_tex: None, sv_tex_h: -1.0,
-            select_tex: None, move_tex: None, h_tex: None,
-            mirror_h_tex: None, mirror_v_tex: None,
-            plus_layer_tex: None, minus_layer_tex: None,
-            clone_layer_tex: None, set_all_tex: None,
-            tab_close_tex: None, tab_plus_tex: None,
+            textures: TextureCache::default(),
             show_resize: false, resize_w: 64.0, resize_h: 64.0,
             show_scale: false, scale_w: 64.0, scale_h: 64.0,
             scale_lock_ratio: false, resize_lock_ratio: false,

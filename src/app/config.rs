@@ -192,9 +192,9 @@ mod tests {
     #[test]
     fn empty_storage_yields_defaults() {
         let p = Prefs::load(None);
-        assert_eq!(p.show_top_panel, true);
-        assert_eq!(p.show_timeline, true);
-        assert_eq!(p.welcome_show_again, true);
+        assert!(p.show_top_panel);
+        assert!(p.show_timeline);
+        assert!(p.welcome_show_again);
         assert_eq!(p.tool, Tool::Brush);
 
         let p2 = Prefs::load(Some(&MemStore::default()));
@@ -220,7 +220,7 @@ mod tests {
         let mut store = MemStore::default();
         store.set_string(PREFS_KEY, "не RON {{{".into());
         let p = Prefs::load(Some(&store));
-        assert_eq!(p.show_top_panel, true);
+        assert!(p.show_top_panel);
         assert_eq!(p.tool, Tool::Brush);
     }
 

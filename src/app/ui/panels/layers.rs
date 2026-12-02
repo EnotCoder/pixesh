@@ -1,5 +1,6 @@
 use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke, Vec2};
 
+use crate::app::ui::textures::Icon;
 use crate::color::*;
 use crate::constants::*;
 use crate::ui::*;
@@ -120,13 +121,7 @@ impl PixeshApp {
 
                         if escape {
                             self.renaming_layer = None;
-                        } else if enter {
-                            if !self.rename_buf.is_empty() {
-                                self.docs[i].layers[li].name =
-                                    std::mem::take(&mut self.rename_buf);
-                            }
-                            self.renaming_layer = None;
-                        } else if te_resp.lost_focus() {
+                        } else if enter || te_resp.lost_focus() {
                             if !self.rename_buf.is_empty() {
                                 self.docs[i].layers[li].name =
                                     std::mem::take(&mut self.rename_buf);
@@ -158,11 +153,10 @@ impl PixeshApp {
                     {
                         self.dragging_layer = Some(li);
                     }
-                    if resp.drag_stopped() {
-                        if let Some(from) = self.dragging_layer {
+                    if resp.drag_stopped()
+                        && let Some(from) = self.dragging_layer {
                             dropped_from = Some(from);
                         }
-                    }
                 }
 
                 if self.dragging_layer.is_some() {
@@ -200,11 +194,10 @@ impl PixeshApp {
                 if let Some(from) = dropped_from {
                     if let Some(slot) = self.layer_drop_slot.take() {
                         let map = self.docs[i].reorder_layer(from, slot);
-                        if let Some(ren) = self.renaming_layer {
-                            if ren < map.len() {
+                        if let Some(ren) = self.renaming_layer
+                            && ren < map.len() {
                                 self.renaming_layer = Some(map[ren]);
                             }
-                        }
                     }
                     self.dragging_layer = None;
                     self.layer_drop_slot = None;
@@ -215,18 +208,14 @@ impl PixeshApp {
                 ui.horizontal(|ui| {
                     ui.add_space(crate::constants::panel_pad());
 
-                    let plus_tex = self.plus_layer_tex.get_or_insert_with(|| {
-                        load_icon_texture(ui, "plus_layer", include_bytes!("../../../tex/layers/plus_layer.png"))
-                    });
+                    let plus_tex = self.textures.icon(ui, Icon::PlusLayer);
                     if icon_btn_tip(ui, plus_tex.id(), false, "Add Layer") {
                         self.docs[i].add_layer();
                     }
 
                     ui.add_space(4.0);
 
-                    let minus_tex = self.minus_layer_tex.get_or_insert_with(|| {
-                        load_icon_texture(ui, "minus_layer", include_bytes!("../../../tex/layers/minus_layer.png"))
-                    });
+                    let minus_tex = self.textures.icon(ui, Icon::MinusLayer);
                     if icon_btn_tip(ui, minus_tex.id(), false, "Remove Layer") {
                         let al = self.docs[i].active_layer;
                         self.docs[i].remove_layer(al);
@@ -235,9 +224,7 @@ impl PixeshApp {
                     ui.add_space(4.0);
 
                     // duplicate button
-                    let clone_tex = self.clone_layer_tex.get_or_insert_with(|| {
-                        load_icon_texture(ui, "clone_layer", include_bytes!("../../../tex/layers/clone_layer.png"))
-                    });
+                    let clone_tex = self.textures.icon(ui, Icon::CloneLayer);
                     if icon_btn_tip(ui, clone_tex.id(), false, "Duplicate Layer") {
                         let al = self.docs[i].active_layer;
                         self.docs[i].duplicate_layer(al);
@@ -246,9 +233,7 @@ impl PixeshApp {
                     ui.add_space(6.0);
 
                     // flatten button
-                    let set_all_tex = self.set_all_tex.get_or_insert_with(|| {
-                        load_icon_texture(ui, "set_all", include_bytes!("../../../tex/layers/set_all.png"))
-                    });
+                    let set_all_tex = self.textures.icon(ui, Icon::SetAll);
                     if icon_btn_tip(ui, set_all_tex.id(), false, "Flatten Layers") {
                         self.docs[i].flatten_layers();
                     }
@@ -346,7 +331,7 @@ impl PixeshApp {
                 // the scroll area the remaining height shrinks with the content,
                 // and the picker would collapse instead of scrolling into view.
                 let avail = ui.available_size();
-                let fsize = (avail.x - 24.0).min(180.0).max(40.0);
+                let fsize = (avail.x - 24.0).clamp(40.0, 180.0);
                 let strip_w = 14.0;
                 ui.horizontal(|ui| {
 
@@ -354,8 +339,8 @@ impl PixeshApp {
 
                     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(fsize), Sense::click_and_drag());
 
-                    if self.sv_tex.is_none() || (self.sv_tex_h - self.hsv_h).abs() > 0.5 {
-                        self.sv_tex_h = self.hsv_h;
+                    if self.textures.sv.is_none() || (self.textures.sv_h - self.hsv_h).abs() > 0.5 {
+                        self.textures.sv_h = self.hsv_h;
                         let ts = 128;
                         let h = self.hsv_h;
                         let mut pix = Vec::with_capacity(ts * ts);
@@ -368,10 +353,10 @@ impl PixeshApp {
                             }
                         }
                         let img = ColorImage { size: [ts, ts], pixels: pix };
-                        self.sv_tex = Some(ui.ctx().load_texture("sv", img, egui::TextureOptions::LINEAR));
+                        self.textures.sv = Some(ui.ctx().load_texture("sv", img, egui::TextureOptions::LINEAR));
                     }
 
-                    if let Some(tex) = &self.sv_tex {
+                    if let Some(tex) = &self.textures.sv {
                         let p = ui.painter();
                         p.image(tex.id(), rect, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
                         p.rect_stroke(rect, 0.0, Stroke::new(2.0_f32, crate::constants::border()), egui::StrokeKind::Outside);
@@ -385,8 +370,8 @@ impl PixeshApp {
 
                     let pick = resp.dragged_by(egui::PointerButton::Primary)
                         || resp.clicked_by(egui::PointerButton::Primary);
-                    if pick {
-                        if let Some(pos) = resp.interact_pointer_pos() {
+                    if pick
+                        && let Some(pos) = resp.interact_pointer_pos() {
                             let rel = pos - rect.min;
                             self.hsv_s = (rel.x / rect.width() * 255.0).clamp(0.0, 255.0);
                             self.hsv_v = (255.0 - rel.y / rect.height() * 255.0).clamp(0.0, 255.0);
@@ -396,11 +381,10 @@ impl PixeshApp {
                             self.rgb_b = b as f32;
                             self.color = Color32::from_rgba_unmultiplied(r, g, b, self.rgb_a as u8);
                         }
-                    }
 
                     let (srect, sresp) = ui.allocate_exact_size(Vec2::new(strip_w, fsize), Sense::click_and_drag());
 
-                    if self.h_tex.is_none() {
+                    if self.textures.hue.is_none() {
                         let ts = 64;
                         let mut spix = Vec::with_capacity(ts);
                         for y in 0..ts {
@@ -409,9 +393,9 @@ impl PixeshApp {
                             spix.push(Color32::from_rgb(r, g, b));
                         }
                         let simg = ColorImage { size: [1, ts], pixels: spix };
-                        self.h_tex = Some(ui.ctx().load_texture("hstrip", simg, egui::TextureOptions::LINEAR));
+                        self.textures.hue = Some(ui.ctx().load_texture("hstrip", simg, egui::TextureOptions::LINEAR));
                     }
-                    let stex = self.h_tex.as_ref().unwrap();
+                    let stex = self.textures.hue.as_ref().unwrap();
                     let sp = ui.painter();
                     sp.image(stex.id(), srect, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
                     sp.rect_stroke(srect, 0.0, Stroke::new(2.0_f32, crate::constants::border()), egui::StrokeKind::Outside);
@@ -421,8 +405,8 @@ impl PixeshApp {
 
                     let spick = sresp.dragged_by(egui::PointerButton::Primary)
                         || sresp.clicked_by(egui::PointerButton::Primary);
-                    if spick {
-                        if let Some(pos) = sresp.interact_pointer_pos() {
+                    if spick
+                        && let Some(pos) = sresp.interact_pointer_pos() {
                             let rel_y = (pos.y - srect.min.y) / srect.height();
                             self.hsv_h = (rel_y * 360.0).clamp(0.0, 359.99);
                             let (r, g, b) = hsv_to_rgb(self.hsv_h, self.hsv_s, self.hsv_v);
@@ -431,7 +415,6 @@ impl PixeshApp {
                             self.rgb_b = b as f32;
                             self.color = Color32::from_rgba_unmultiplied(r, g, b, self.rgb_a as u8);
                         }
-                    }
 
                     // alpha strip
                     let (arect, aresp) = ui.allocate_exact_size(Vec2::new(strip_w, fsize), Sense::click_and_drag());
@@ -441,7 +424,7 @@ impl PixeshApp {
                     let mut apix = Vec::with_capacity(ts);
                     for y in 0..ts {
                         let a = ((ts - 1 - y) as f32 / (ts - 1) as f32 * 255.0) as u8;
-                        let checker = if (y / 4 + 0) % 2 == 0 { Color32::from_gray(200) } else { Color32::from_gray(160) };
+                        let checker = if (y / 4) % 2 == 0 { Color32::from_gray(200) } else { Color32::from_gray(160) };
                         let alpha = a as f32 / 255.0;
                         let r = (cr as f32 * alpha + checker.r() as f32 * (1.0 - alpha)) as u8;
                         let g = (cg as f32 * alpha + checker.g() as f32 * (1.0 - alpha)) as u8;
@@ -460,13 +443,12 @@ impl PixeshApp {
 
                     let apick = aresp.dragged_by(egui::PointerButton::Primary)
                         || aresp.clicked_by(egui::PointerButton::Primary);
-                    if apick {
-                        if let Some(pos) = aresp.interact_pointer_pos() {
+                    if apick
+                        && let Some(pos) = aresp.interact_pointer_pos() {
                             let rel_y = (pos.y - arect.min.y) / arect.height();
                             self.rgb_a = ((1.0 - rel_y) * 255.0).clamp(0.0, 255.0);
                             self.color = Color32::from_rgba_unmultiplied(cr, cg, cb, self.rgb_a as u8);
                         }
-                    }
                 });
 
                 ui.add_space(4.0);
