@@ -21,7 +21,7 @@ fn parse_args(args: Vec<std::ffi::OsString>) -> Cli {
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         match arg.to_str() {
-            Some("-v" | "--version") => {
+            Some("-v" | "-V" | "--version") => {
                 return Cli::Print(concat!("pixesh ", env!("CARGO_PKG_VERSION"), "\n"));
             }
             Some("-h" | "--help") => {

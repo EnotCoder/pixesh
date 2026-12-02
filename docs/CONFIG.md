@@ -89,8 +89,8 @@ cannot be changed from Lua:
 | `delete` | `Delete` | Global | Delete selection |
 | `commit_or_crop` | `Enter` | Clean | Commit paste / crop to selection |
 | `escape` | `Escape` | Global | Cancel in priority order |
-| `deselect` | `Ctrl+Shift+D` | Clean | Deselect |
-| `close_tab` | `Ctrl+D` | Clean | Close active tab |
+| `deselect` | `Ctrl+D` | Clean | Deselect |
+| `close_tab` | `Ctrl+Shift+D` | Clean | Close active tab |
 | `select_all` | `Ctrl+A` | Clean | Select whole canvas |
 | `flatten` | `Ctrl+Shift+F` | DialogFree | Flatten layers |
 | `copy` | `Y` | Global | Copy selection (also while typing) |

@@ -86,6 +86,7 @@ pixesh --version
 | `Ctrl++` / `Ctrl+-` | Increase / decrease brush size by 1 |
 | `Arrows`, `Shift+Arrows` | Pan canvas (`Shift` = 4x speed) |
 | `Middle mouse drag` | Pan canvas |
+| `Shift + draw` | Straight line at 0°, 45° or 90° from the stroke start |
 | `Ctrl+S` / `Ctrl+O` | Export PNG / open image in a new tab |
 | `Ctrl+R` / `Ctrl+I` | Resize / scale canvas |
 | `Ctrl+L` / `Ctrl+Shift+L` | Add / remove layer immediately (no paste or transform commit) |
@@ -94,8 +95,8 @@ pixesh --version
 | `Ctrl+Shift+F` | Flatten layers |
 | `Ctrl+H` | Settings dialog |
 | `Ctrl+Shift+H` | Shortcut reference: all key bindings in one scrollable window |
-| `Ctrl+N` / `Ctrl+D` | New blank tab / close the active tab (like the tab bar `+` and `×`) |
-| `Ctrl+Shift+D` | Deselect |
+| `Ctrl+N` / `Ctrl+Shift+D` | New blank tab / close the active tab (like the tab bar `+` and `×`) |
+| `Ctrl+D` | Deselect |
 | `Ctrl+K` | Enter a colour live from the keyboard: `r,g,b[,a]` or `#RRGGBB[AA]`; `Enter`/`Esc` close. No undo/history entry |
 | `Ctrl+Tab` | Next tab |
 | `F11` | Toggle fullscreen |

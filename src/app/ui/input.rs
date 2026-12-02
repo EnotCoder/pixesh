@@ -528,7 +528,7 @@ mod tests {
     }
 
     #[test]
-    fn ctrl_n_creates_a_tab_and_ctrl_d_closes_it() {
+    fn ctrl_n_creates_a_tab_and_ctrl_shift_d_closes_it() {
         let mut app = PixeshApp::new();
         app.show_welcome = false;
         assert_eq!(app.docs.len(), 1);
@@ -538,21 +538,21 @@ mod tests {
         assert_eq!(app.active_tab, 1);
         assert_eq!(app.docs[1].name, "Untitled 1");
 
-        press(&mut app, Key::D, Modifiers::CTRL);
+        press(&mut app, Key::D, Modifiers::CTRL | Modifiers::SHIFT);
         assert_eq!(app.docs.len(), 1);
         assert_eq!(app.active_tab, 0);
     }
 
     #[test]
-    fn ctrl_shift_d_deselects_instead_of_closing_a_tab() {
+    fn ctrl_d_deselects_instead_of_closing_a_tab() {
         let mut app = PixeshApp::new();
         app.show_welcome = false;
         app.new_blank_tab();
         app.docs[app.active_tab].sel = Some((0, 0, 1, 1));
 
-        press(&mut app, Key::D, Modifiers::CTRL | Modifiers::SHIFT);
-        assert!(app.docs[1].sel.is_none(), "Ctrl+Shift+D должен снимать выделение");
-        assert_eq!(app.docs.len(), 2, "Ctrl+Shift+D не должен закрывать вкладку");
+        press(&mut app, Key::D, Modifiers::CTRL);
+        assert!(app.docs[1].sel.is_none(), "Ctrl+D должен снимать выделение");
+        assert_eq!(app.docs.len(), 2, "Ctrl+D не должен закрывать вкладку");
     }
 
     #[test]

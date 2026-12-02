@@ -427,8 +427,8 @@ zoom, arrow panning and the Alt eyedropper are fixed by the widgets themselves.
 | `Ctrl+Shift+H` | Shortcut reference: every configured binding in one scrollable dialog |
 | `Ctrl+Shift+E` | Toggle the effects panel |
 | `Ctrl+Shift+F` | Flatten layers |
-| `Ctrl+N` / `Ctrl+D` | New blank tab / close the active tab (same as the tab bar buttons) |
-| `Ctrl+Shift+D` | Deselect (moved from `Ctrl+D`) |
+| `Ctrl+N` / `Ctrl+Shift+D` | New blank tab / close the active tab (same as the tab bar buttons) |
+| `Ctrl+D` | Deselect |
 | `Ctrl+K` | Open the live RGB/hex colour entry; typing a valid `r,g,b[,a]` or `#RRGGBB[AA]` applies immediately without a history entry; `Enter`/`Esc` close |
 | `Ctrl+Tab` | Next tab |
 | `F11` | Toggle fullscreen |
