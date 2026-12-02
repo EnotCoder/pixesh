@@ -28,6 +28,7 @@ const SECTIONS: &[(Action, &str)] = &[
 const FIXED: &[(&str, &str)] = &[
     ("Mouse wheel", "Zoom the canvas"),
     ("Shift + wheel", "Change brush size"),
+    ("Shift + draw", "Draw a straight line (0°, 45° or 90°)"),
     ("Arrow keys", "Pan the canvas (Shift = 4x speed)"),
     ("Middle drag", "Pan the canvas"),
     ("Alt (hold)", "Temporary eyedropper"),

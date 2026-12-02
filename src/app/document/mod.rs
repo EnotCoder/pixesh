@@ -85,6 +85,13 @@ pub(crate) struct Document {
 
     pub(crate) last_px_primary: Option<(i32, i32)>,
     pub(crate) last_px_secondary: Option<(i32, i32)>,
+    // Pixel where the current stroke started. Shift snaps the stroke to a
+    // straight line (0°, 45° or 90°) anchored at this point.
+    pub(crate) brush_origin: Option<(i32, i32)>,
+    // Active layer's cel at the start of the stroke (`brush_origin`'s layer).
+    // Shift previews rebuild the line from this snapshot so shortening the
+    // line also erases its old tail.
+    pub(crate) brush_origin_cel: Option<Arc<Vec<Color32>>>,
     // Pixels already stamped by the current brush stroke. A translucent brush
     // must blend once per pixel, otherwise overlapping dabs of the same stroke
     // keep darkening the same spot.
@@ -196,6 +203,8 @@ impl Document {
             grid: false,
             last_px_primary: None,
             last_px_secondary: None,
+            brush_origin: None,
+            brush_origin_cel: None,
             stroke_touched: HashSet::new(),
             mid_pan_pos: None,
             unsaved: false,

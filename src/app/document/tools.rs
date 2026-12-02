@@ -1,15 +1,46 @@
 use eframe::egui::Color32;
+use std::sync::Arc;
 
 use super::clipboard::Clipboard;
 use super::Document;
 use crate::constants::BrushShape;
 
+/// Snaps `p` to the nearest 0°, 45° or 90° ray from `from`, keeping the
+/// direction of the drag. This is what Shift turns a freehand stroke into.
+pub(crate) fn snap_to_line(from: (i32, i32), p: (i32, i32)) -> (i32, i32) {
+    let dx = p.0 - from.0;
+    let dy = p.1 - from.1;
+    let (ax, ay) = (dx.abs(), dy.abs());
+    if ax == 0 && ay == 0 {
+        return from;
+    }
+    let (sx, sy) = (dx.signum(), dy.signum());
+    if ax == ay {
+        // Exact 45°: one pixel right and one down per step.
+        (from.0 + sx * ax, from.1 + sy * ay)
+    } else if ax > ay * 2 {
+        // Mostly horizontal: flatten to a horizontal line.
+        (from.0 + dx, from.1)
+    } else if ay > ax * 2 {
+        // Mostly vertical: flatten to a vertical line.
+        (from.0, from.1 + dy)
+    } else if ax > ay {
+        // Between 45° and horizontal: keep the diagonal at the drawn length.
+        (from.0 + sx * ay, from.1 + sy * ay)
+    } else {
+        // Between 45° and vertical: keep the diagonal at the drawn length.
+        (from.0 + sx * ax, from.1 + sy * ax)
+    }
+}
+
 impl Document {
     pub(crate) fn handle_brush_press(&mut self, px: i32, py: i32, color: Color32, brush: f32, shape: BrushShape) {
+        self.brush_origin_cel = Some(self.layers[self.active_layer].cels[self.active_frame].clone());
         self.push_undo();
         self.stroke_touched.clear();
         self.paint_pixel(px, py, color, brush, shape);
         self.last_px_primary = Some((px, py));
+        self.brush_origin = Some((px, py));
     }
 
     pub(crate) fn handle_brush_drag(&mut self, px: i32, py: i32, color: Color32, brush: f32, shape: BrushShape) {
@@ -20,6 +51,27 @@ impl Document {
             self.paint_pixel(px, py, color, brush, shape);
         }
         self.last_px_primary = Some((px, py));
+    }
+
+    /// Shift is held: keep the stroke on a straight line through its starting
+    /// pixel. The layer is restored to the stroke's starting snapshot and the
+    /// whole line is painted again on every drag, so the line both grows and
+    /// shrinks with the pointer and always stays exactly straight. Everything
+    /// still lands in the single undo step taken on press.
+    pub(crate) fn handle_brush_shift_drag(&mut self, px: i32, py: i32, color: Color32, brush: f32, shape: BrushShape) {
+        let (Some(origin), Some(base)) = (self.brush_origin, &self.brush_origin_cel) else {
+            self.handle_brush_drag(px, py, color, brush, shape);
+            return;
+        };
+        let snapped = snap_to_line(origin, (px, py));
+        if let Some(pixels) = self.layers.get_mut(self.active_layer)
+            .and_then(|l| l.cels.get_mut(self.active_frame))
+        {
+            *Arc::make_mut(pixels) = (**base).clone();
+        }
+        self.stroke_touched.clear();
+        self.paint_line(origin.0, origin.1, snapped.0, snapped.1, color, brush, shape);
+        self.last_px_primary = Some(snapped);
     }
 
     pub(crate) fn handle_fill(&mut self, px: i32, py: i32, color: Color32) {
@@ -696,5 +748,108 @@ mod tests {
         assert!(d.pasting, "вторая вставка снова незавершённая");
         // the first one has been committed by now
         assert_eq!(at(&d, 4, 4), red());
+    }
+
+    // ── Shift: straight lines ───────────────────────────
+
+    const O: (i32, i32) = (8, 8);
+
+    #[test]
+    fn shift_snaps_to_cardinal_and_diagonal_rays() {
+        // Same point: stay put.
+        assert_eq!(snap_to_line(O, O), O);
+        // Mostly horizontal / vertical: flatten completely.
+        assert_eq!(snap_to_line(O, (14, 9)), (14, 8));
+        assert_eq!(snap_to_line(O, (7, 2)), (8, 2));
+        // Exact 45°.
+        assert_eq!(snap_to_line(O, (12, 12)), (12, 12));
+        assert_eq!(snap_to_line(O, (4, 12)), (4, 12));
+        assert_eq!(snap_to_line(O, (12, 4)), (12, 4));
+        // Between 45° and an axis: keep the diagonal at the drawn length.
+        assert_eq!(snap_to_line(O, (12, 10)), (10, 10));
+        assert_eq!(snap_to_line(O, (10, 12)), (10, 10));
+        // Quadrant matter: signs are preserved.
+        assert_eq!(snap_to_line(O, (5, 7)), (5, 8));
+        assert_eq!(snap_to_line(O, (11, 9)), (11, 8));
+    }
+
+    #[test]
+    fn shift_drag_paints_a_straight_horizontal_line() {
+        let mut d = doc_with(&[]);
+        d.handle_brush_press(2, 5, red(), 1.0, BrushShape::Square);
+        // A wobbly pointer path: Shift must ignore the vertical noise.
+        d.handle_brush_shift_drag(6, 6, red(), 1.0, BrushShape::Square);
+        d.handle_brush_shift_drag(10, 7, red(), 1.0, BrushShape::Square);
+        for x in 2..=10 {
+            assert_eq!(at(&d, x, 5), red(), "пиксель ({x}, 5) должен быть на линии");
+        }
+        assert_eq!(at(&d, 5, 6), Color32::TRANSPARENT, "шум по Y не рисуется");
+    }
+
+    #[test]
+    fn shift_line_grows_and_shrinks_live() {
+        let mut d = doc_with(&[]);
+        d.handle_brush_press(3, 3, red(), 1.0, BrushShape::Square);
+        d.handle_brush_shift_drag(12, 8, red(), 1.0, BrushShape::Square);
+        // Snapped to a 45° diagonal: (3,3) + 5,5.
+        assert_eq!(d.last_px_primary, Some((8, 8)));
+        assert_eq!(at(&d, 8, 8), red());
+
+        // Move back towards the origin: the extras beyond the new end must go.
+        d.handle_brush_shift_drag(5, 4, red(), 1.0, BrushShape::Square);
+        assert_eq!(d.last_px_primary, Some((4, 4)));
+        assert_eq!(at(&d, 4, 4), red());
+        assert_eq!(at(&d, 8, 8), Color32::TRANSPARENT, "хвост линии стёрт");
+    }
+
+    #[test]
+    fn shift_after_drag_continues_from_snapped_end() {
+        let mut d = doc_with(&[]);
+        d.handle_brush_press(2, 2, red(), 1.0, BrushShape::Square);
+        d.handle_brush_shift_drag(2, 9, red(), 1.0, BrushShape::Square);
+        // Release Shift and keep drawing: the next dab continues from the end
+        // of the snapped line, not from the raw pointer position.
+        d.handle_brush_drag(3, 9, red(), 1.0, BrushShape::Square);
+        assert_eq!(at(&d, 3, 9), red());
+        assert_eq!(at(&d, 2, 2), red());
+    }
+
+    #[test]
+    fn shift_line_survives_the_canvas_border() {
+        let mut d = doc_with(&[]);
+        // Press near the right edge and drag far outside.
+        d.handle_brush_press(14, 5, red(), 1.0, BrushShape::Square);
+        d.handle_brush_shift_drag(40, 6, red(), 1.0, BrushShape::Square);
+        for x in 14..16 {
+            assert_eq!(at(&d, x, 5), red());
+        }
+    }
+
+    #[test]
+    fn shift_line_is_a_single_undo_step() {
+        let mut d = doc_with(&[]);
+        let undo_before = d.undo_stack.len();
+        d.handle_brush_press(2, 2, red(), 1.0, BrushShape::Square);
+        for x in (3..12).step_by(2) {
+            d.handle_brush_shift_drag(x, 2, red(), 1.0, BrushShape::Square);
+        }
+        assert_eq!(d.undo_stack.len(), undo_before + 1, "линия — одна отмена");
+        d.undo();
+        assert_eq!(at(&d, 2, 2), Color32::TRANSPARENT, "Ctrl+Z убирает всю линию");
+        assert_eq!(at(&d, 10, 2), Color32::TRANSPARENT);
+    }
+
+    #[test]
+    fn shift_preview_does_not_stack_translucency() {
+        let translucent = Color32::from_rgba_unmultiplied(255, 0, 0, 128);
+        let mut d = doc_with(&[]);
+        d.handle_brush_press(2, 2, translucent, 1.0, BrushShape::Square);
+        let first = at(&d, 2, 2);
+        // Each drag rebuilds the line from the stroke snapshot, so re-stamping
+        // an already painted pixel must not blend the same dab again.
+        for x in 3..10 {
+            d.handle_brush_shift_drag(x, 2, translucent, 1.0, BrushShape::Square);
+        }
+        assert_eq!(at(&d, 2, 2), first, "полупрозрачный пиксель не темнеет");
     }
 }

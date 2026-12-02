@@ -343,6 +343,8 @@ impl PixeshApp {
                     if resp.drag_stopped() {
                         self.docs[i].last_px_primary = None;
                         self.docs[i].last_px_secondary = None;
+                        self.docs[i].brush_origin = None;
+                        self.docs[i].brush_origin_cel = None;
                         self.docs[i].stroke_touched.clear();
                     }
                     return;
@@ -354,6 +356,10 @@ impl PixeshApp {
                 }
                 if !ctx.input(|i| i.pointer.secondary_down()) {
                     self.docs[i].last_px_secondary = None;
+                }
+                if !ctx.input(|i| i.pointer.primary_down() || i.pointer.secondary_down()) {
+                    self.docs[i].brush_origin = None;
+                    self.docs[i].brush_origin_cel = None;
                 }
 
                 let cp = |r: &egui::Response| click_pixel(r, &canvas_rect, zoom);
@@ -591,6 +597,7 @@ impl PixeshApp {
                     _ => {
                         self.docs[i].commit_pending_paste();
                         let paint_color = if tool == Tool::Eraser { Color32::TRANSPARENT } else { color };
+                        let shift = ctx.input(|i| i.modifiers.shift);
                         if self.docs[i].last_px_primary.is_none() {
                             if ctx.input(|i| i.pointer.primary_down()) {
                                 if let Some(p) = cp(&resp) {
@@ -600,10 +607,16 @@ impl PixeshApp {
                         }
                         if resp.dragged_by(egui::PointerButton::Primary) {
                             if let Some(p) = cp(&resp) {
-                                self.docs[i].handle_brush_drag(p.0, p.1, paint_color, brush, shape);
+                                if shift {
+                                    self.docs[i].handle_brush_shift_drag(p.0, p.1, paint_color, brush, shape);
+                                } else {
+                                    self.docs[i].handle_brush_drag(p.0, p.1, paint_color, brush, shape);
+                                }
                             } else {
                                 self.docs[i].last_px_primary = None;
                                 self.docs[i].stroke_touched.clear();
+                                self.docs[i].brush_origin = None;
+                                self.docs[i].brush_origin_cel = None;
                             }
                         }
                     }
@@ -612,9 +625,20 @@ impl PixeshApp {
                 // right click eraser
                 if resp.dragged_by(egui::PointerButton::Secondary) {
                     self.docs[i].commit_pending_paste();
+                    let shift = ctx.input(|i| i.modifiers.shift);
                     if let Some(p) = cp(&resp) {
-                        if self.docs[i].last_px_secondary.is_none() { self.docs[i].push_undo(); }
-                        if let Some(last) = self.docs[i].last_px_secondary {
+                        if self.docs[i].last_px_secondary.is_none() {
+                            self.docs[i].push_undo();
+                            self.docs[i].brush_origin = Some(p);
+                            self.docs[i].brush_origin_cel = Some(
+                                self.docs[i].layers[self.docs[i].active_layer]
+                                    .cels[self.docs[i].active_frame]
+                                    .clone(),
+                            );
+                        }
+                        if shift {
+                            self.docs[i].handle_brush_shift_drag(p.0, p.1, Color32::TRANSPARENT, brush, shape);
+                        } else if let Some(last) = self.docs[i].last_px_secondary {
                             self.docs[i].paint_line(last.0, last.1, p.0, p.1, Color32::TRANSPARENT, brush, shape);
                         } else {
                             self.docs[i].paint_pixel(p.0, p.1, Color32::TRANSPARENT, brush, shape);
@@ -635,6 +659,8 @@ impl PixeshApp {
                 if resp.drag_stopped() {
                     self.docs[i].last_px_primary = None;
                     self.docs[i].last_px_secondary = None;
+                    self.docs[i].brush_origin = None;
+                    self.docs[i].brush_origin_cel = None;
                     self.docs[i].stroke_touched.clear();
                     self.docs[i].mid_pan_pos = None;
                 }
