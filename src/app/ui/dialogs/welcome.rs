@@ -27,7 +27,7 @@ impl PixeshApp {
                     "welcome_scroll",
                     size,
                     &mut offset,
-                    &[WindowButton::accent("Close")],
+                    &[WindowButton::plain("Close")],
                     |content| {
                         let ui = &mut *content.ui;
                         let rect = content.rect;
@@ -132,7 +132,7 @@ impl PixeshApp {
                         "New File",
                         crate::constants::font(crate::constants::FontRole::Body),
                         false,
-                        true,
+                        false,
                         None,
                     );
                     open_clicked = text_button(

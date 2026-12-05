@@ -49,10 +49,6 @@ impl<'a> WindowButton<'a> {
         Self { label, accent: false }
     }
 
-    /// Primary bottom button ("OK", "Yes", …).
-    pub fn accent(label: &'a str) -> Self {
-        Self { label, accent: true }
-    }
 }
 
 pub(crate) fn window_action_font() -> f32 {
