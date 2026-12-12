@@ -1,7 +1,7 @@
 use eframe::egui::{self, Stroke, Vec2};
 use crate::app::PixeshApp;
 use crate::constants::*;
-use crate::ui::{check_row, hint_text, WindowButton, CheckLabelSide};
+use crate::ui::{check_row, WindowButton, CheckLabelSide};
 
 use super::fit::fitted_dialog;
 
@@ -26,7 +26,6 @@ impl PixeshApp {
                     &mut offset,
                     &[WindowButton::plain("OK")],
                     |content| {
-                        let hint_rect = content.reserve_bottom(22.0);
                         let ui = &mut *content.ui;
                         let rect = content.rect;
                 let inner = rect.shrink2(Vec2::splat(6.0));
@@ -109,15 +108,6 @@ impl PixeshApp {
                     }
                     self.panels_dialog_sel = sel;
                 });
-
-                // The OK button lives in the shared bottom bar; the hint gets its
-                // own reserved strip just above it.
-                hint_text(
-                    ui,
-                    hint_rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    "↑ ↓ select · Enter toggle · Esc close",
-                );
                 },
                 );
                 if action == Some(0) {
