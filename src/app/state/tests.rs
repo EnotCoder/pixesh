@@ -20,6 +20,7 @@ fn panel_visibility_survives_a_restart() {
     first.show_status_bar = false;
     first.welcome_show_again = false;
     first.show_snow = true;
+    first.show_new_year = true;
 
     let store = store_with(&first);
     let mut second = PixeshApp::new();
@@ -31,6 +32,7 @@ fn panel_visibility_survives_a_restart() {
     assert!(second.show_right_panel, "не тронутая панель остаётся на месте");
     assert!(!second.welcome_show_again);
     assert!(second.show_snow, "включённый снег переживает перезапуск");
+    assert!(second.show_new_year, "включённые украшения переживают перезапуск");
 }
 
 #[test]
@@ -253,6 +255,7 @@ fn first_run_without_a_file_is_all_defaults() {
     assert!(app.show_top_panel && app.show_right_panel);
     assert!(app.show_status_bar && app.show_timeline);
     assert!(!app.show_snow);
+    assert!(!app.show_new_year);
     assert!(app.welcome_show_again && app.show_welcome);
     assert_eq!(app.tool, Tool::Brush);
     assert_eq!(app.brush, 1.0);

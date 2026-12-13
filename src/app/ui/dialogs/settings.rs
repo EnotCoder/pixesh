@@ -103,6 +103,14 @@ impl PixeshApp {
                     }
                 });
 
+                // ── New Year ──
+                child_ui.add_space(4.0);
+                child_ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
+                    if toggle_row(ui, "new_year", "New Year", self.show_new_year) {
+                        self.show_new_year = !self.show_new_year;
+                    }
+                });
+
                 // ── Enter / Escape ──
                 let enter = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
                 let escape = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));

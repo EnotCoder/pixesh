@@ -323,6 +323,9 @@ impl PixeshApp {
                 // ── falling snow overlay ──
                 self.snow.paint(ui, area, self.show_snow);
 
+                // ── New Year decorations ──
+                self.new_year.paint(ui, area, self.show_new_year);
+
                 // ── middle mouse pan ──
                 if resp.dragged_by(egui::PointerButton::Middle)
                     && let Some(pos) = resp.interact_pointer_pos() {

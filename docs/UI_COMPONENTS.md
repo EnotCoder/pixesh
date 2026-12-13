@@ -355,6 +355,9 @@ Export behaviour:
 - “Show Welcome at startup” checkbox.
 - “Snow” section with a “falling snow” checkbox: animated white pixel-art
   flakes falling over the canvas.
+- “New Year” checkbox: a tree in the lower-left corner, gifts in the
+  lower-right and a frame-animated garland along the top edge. Independent of
+  the snow toggle.
 - OK button; `Enter` and `Escape` close it.
 
 ### Shortcut reference — 760 × 620

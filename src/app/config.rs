@@ -30,6 +30,8 @@ pub(crate) struct Prefs {
     pub show_timeline: bool,
     /// Falling-snow effect over the canvas.
     pub show_snow: bool,
+    /// Festive tree, gifts and garland around the canvas.
+    pub show_new_year: bool,
     /// Edge assignment for draggable panels.
     pub toolbar_edge: Edge,
     pub layers_edge: Edge,
@@ -54,6 +56,7 @@ impl Default for Prefs {
             show_status_bar: true,
             show_timeline: true,
             show_snow: false,
+            show_new_year: false,
             toolbar_edge: Edge::Top,
             layers_edge: Edge::Right,
             status_edge: Edge::Bottom,

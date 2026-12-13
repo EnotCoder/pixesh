@@ -48,6 +48,7 @@ pixesh/
 │       ├── lua_config.rs        — Lua tables → Config, reload, global runtime access
 │       ├── effects.rs           — 17 effects ported from Pixelorama
 │       ├── snow.rs              — animated falling-snow overlay for the canvas
+│       ├── new_year.rs          — tree, gifts and animated garland decorations
 │       ├── document/
 │       │   ├── mod.rs           — Layer, Snapshot, Document, mascot canvas
 │       │   ├── anim.rs          — frames, cels, playback helpers
