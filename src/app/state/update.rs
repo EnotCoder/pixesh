@@ -26,10 +26,11 @@ impl eframe::App for PixeshApp {
         let _ = storage;
     }
 
-    /// Auto-save is a safety net for crashes. Keep it infrequent to avoid
-    /// periodic UI stalls on slower disks/desktops.
+    /// Auto-save is a safety net for crashes. Keep it very infrequent:
+    /// on some Wayland/desktop setups the periodic save can block the UI thread
+    /// long enough to trigger "Application Not Responding".
     fn auto_save_interval(&self) -> std::time::Duration {
-        std::time::Duration::from_secs(60)
+        std::time::Duration::from_secs(30 * 60)
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
