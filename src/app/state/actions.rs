@@ -87,11 +87,16 @@ impl PixeshApp {
                 let interval = 1.0 / (doc.fps as f64).max(0.1);
                 if doc.last_play == 0.0 {
                     doc.last_play = t;
-                } else if t - doc.last_play >= interval {
+                }
+                let elapsed = t - doc.last_play;
+                if elapsed >= interval {
                     doc.last_play = t;
                     let next = (doc.active_frame + 1) % doc.frames;
                     doc.set_active_frame(next);
                     ctx.request_repaint();
+                } else {
+                    let remaining = (interval - elapsed).max(0.001);
+                    ctx.request_repaint_after(std::time::Duration::from_secs_f64(remaining));
                 }
             } else {
                 doc.last_play = 0.0;

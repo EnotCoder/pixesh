@@ -250,7 +250,7 @@ impl PixeshApp {
                         );
 
                         // keep marching ants animating even without pointer movement
-                        ctx.request_repaint();
+                        ctx.request_repaint_after(std::time::Duration::from_millis(120));
 
                         let dash = 6.0;
                         let gap = 7.0;

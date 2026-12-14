@@ -56,17 +56,17 @@ impl Snowfall {
             self.flakes.clear();
             return;
         }
-        if area.width() <= 0.0 || area.height() <= 0.0 {
+        if area.width() <= 0.0 || area.height() <= 0.0 || !ui.is_rect_visible(area) {
             return;
         }
 
         // The overlay is animated independently of mouse movement, but at a
         // modest rate to avoid pegging the CPU/GPU (which can trigger desktop
         // "Application Not Responding" prompts).
-        ui.ctx().request_repaint_after(std::time::Duration::from_millis(33));
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(66));
 
-        let target = ((area.width() * area.height()) / 9000.0) as usize;
-        let target = target.clamp(35, 220);
+        let target = ((area.width() * area.height()) / 14000.0) as usize;
+        let target = target.clamp(20, 120);
         while self.flakes.len() < target {
             let flake = self.new_flake(true);
             self.flakes.push(flake);

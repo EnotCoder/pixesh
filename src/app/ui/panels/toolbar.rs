@@ -77,7 +77,7 @@ impl PixeshApp {
             if self.logo_easter_egg > 0.0 {
                 self.logo_easter_egg -= ui.input(|i| i.unstable_dt) * 2.0;
                 if self.logo_easter_egg < 0.0 { self.logo_easter_egg = 0.0; }
-                ui.ctx().request_repaint();
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
             }
 
             let p = ui.painter();

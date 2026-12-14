@@ -52,7 +52,7 @@ impl NewYear {
         if !enabled {
             return;
         }
-        if area.width() <= 0.0 || area.height() <= 0.0 {
+        if area.width() <= 0.0 || area.height() <= 0.0 || !ui.is_rect_visible(area) {
             return;
         }
 
