@@ -12,16 +12,24 @@ impl eframe::App for PixeshApp {
     /// has no restore method, so reading lives in load_prefs.
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         #[cfg(feature = "persistence")]
-        eframe::set_value(storage, crate::app::config::PREFS_KEY, &self.prefs());
+        {
+            let prefs = self.prefs();
+            // Skip redundant writes: serializing + writing app.ron can block the
+            // UI thread long enough for the desktop to flag "Not Responding".
+            if self.last_saved_prefs.as_ref() == Some(&prefs) {
+                return;
+            }
+            eframe::set_value(storage, crate::app::config::PREFS_KEY, &prefs);
+            self.last_saved_prefs = Some(prefs);
+        }
         #[cfg(not(feature = "persistence"))]
         let _ = storage;
     }
 
-    /// Default is 30 seconds. That is how much is lost on a crash, and a panel
-    /// is dragged with the mouse, so there is plenty of time to close the app
-    /// in the meantime.
+    /// Auto-save is a safety net for crashes. Keep it infrequent to avoid
+    /// periodic UI stalls on slower disks/desktops.
     fn auto_save_interval(&self) -> std::time::Duration {
-        std::time::Duration::from_secs(10)
+        std::time::Duration::from_secs(60)
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {

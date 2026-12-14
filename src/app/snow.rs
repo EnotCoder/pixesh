@@ -60,8 +60,10 @@ impl Snowfall {
             return;
         }
 
-        // The overlay is animated independently of mouse movement.
-        ui.ctx().request_repaint();
+        // The overlay is animated independently of mouse movement, but at a
+        // modest rate to avoid pegging the CPU/GPU (which can trigger desktop
+        // "Application Not Responding" prompts).
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(33));
 
         let target = ((area.width() * area.height()) / 9000.0) as usize;
         let target = target.clamp(35, 220);

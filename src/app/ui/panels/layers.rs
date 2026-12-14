@@ -179,7 +179,7 @@ impl PixeshApp {
                         if !visual_rows.is_empty() {
                             let x0 = visual_rows[0].1.min.x + crate::constants::panel_pad();
                             let x1 = visual_rows[0].1.max.x - crate::constants::panel_pad();
-                            ui.painter().hline(x0..=x1, y, Stroke::new(3.0, crate::constants::accent()));
+                            ui.painter().hline(x0..=x1, y, Stroke::new(3.0_f32, crate::constants::accent()));
                         }
                     }
                     if dropped_from.is_none() && !ui.ctx().input(|inp| inp.pointer.any_down()) {

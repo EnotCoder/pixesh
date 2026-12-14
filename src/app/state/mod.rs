@@ -156,6 +156,11 @@ pub struct PixeshApp {
 
     pub(crate) snow: crate::app::snow::Snowfall,
     pub(crate) new_year: crate::app::new_year::NewYear,
+
+    /// Last prefs snapshot written to storage; avoids redundant saves (and the
+    /// periodic hitch they can cause on some platforms).
+    #[cfg(feature = "persistence")]
+    last_saved_prefs: Option<crate::app::config::Prefs>,
 }
 
 impl PixeshApp {
@@ -235,6 +240,8 @@ impl PixeshApp {
             logo_easter_egg: 0.0,
             snow: crate::app::snow::Snowfall::default(),
             new_year: crate::app::new_year::NewYear::default(),
+            #[cfg(feature = "persistence")]
+            last_saved_prefs: None,
         }
     }
 }

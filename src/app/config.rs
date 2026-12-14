@@ -21,7 +21,7 @@ pub(crate) const PREFS_KEY: &str = "pixesh_prefs";
 ///
 /// `#[serde(default)]` ensures missing fields in older configuration files
 /// fall back to defaults without breaking deserialization.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub(crate) struct Prefs {
     pub show_top_panel: bool,
