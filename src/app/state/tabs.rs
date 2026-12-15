@@ -30,6 +30,25 @@ impl PixeshApp {
         }
     }
 
+    fn open_dropped_bytes(&mut self, bytes: &[u8], name: Option<&str>) -> Option<String> {
+        let display_name = name
+            .filter(|n| !n.trim().is_empty())
+            .unwrap_or("Dropped image")
+            .to_owned();
+        let mut doc = Document::new(&display_name);
+        match doc.load_image_bytes(bytes, Some(&display_name)) {
+            Ok(()) => {
+                self.docs.push(doc);
+                self.active_tab = self.docs.len() - 1;
+                Some(display_name)
+            }
+            Err(e) => {
+                self.hint(format!("{}: {}", display_name, e));
+                None
+            }
+        }
+    }
+
     pub(crate) fn any_unsaved(&self) -> bool {
         self.docs.iter().any(|d| d.unsaved)
     }
@@ -43,13 +62,16 @@ impl PixeshApp {
         let mut opened = 0usize;
         let mut failed = 0usize;
         for file in &dropped {
-            // path is optional: "virtual" files (for example from an embedded
-            // browser) have none, and there is nothing to open for them
-            let Some(path) = file.path.as_ref() else {
-                failed += 1;
-                continue;
+            let result = if let Some(path) = file.path.as_ref() {
+                self.open_path(path)
+            } else if let Some(bytes) = file.bytes.as_deref() {
+                let name = (!file.name.is_empty()).then_some(file.name.as_str());
+                self.open_dropped_bytes(bytes, name)
+            } else {
+                None
             };
-            match self.open_path(path) {
+
+            match result {
                 Some(_) => opened += 1,
                 None => failed += 1,
             }
@@ -61,7 +83,7 @@ impl PixeshApp {
                 self.hint(format!("{} images opened", opened));
             }
         } else if failed > 1 {
-            // for a single file open_path has already reported the specific reason
+            // for a single file open_path/open_dropped_bytes already reported the reason
             self.hint(format!("{} files could not be opened", failed));
         }
     }

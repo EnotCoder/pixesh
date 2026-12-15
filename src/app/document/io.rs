@@ -119,10 +119,26 @@ impl Document {
     /// Loads an image into this document. Tab name is inferred from file path.
     /// Decoding errors are returned instead of swallowed to surface failures.
     pub(crate) fn load_png(&mut self, path: &str) -> Result<(), IoError> {
-        let img = match image::open(path) {
-            Ok(i) => i.to_rgba8(),
-            Err(e) => return Err(IoError::Open(e)),
-        };
+        let img = image::open(path).map_err(IoError::Open)?.to_rgba8();
+        let p = std::path::Path::new(path);
+        let name = p.file_name().map(|n| n.to_string_lossy().into_owned());
+        let parent = p.parent().map(|d| d.to_string_lossy().into_owned());
+        self.load_rgba_image(img, name.as_deref(), parent.as_deref())
+    }
+
+    /// Loads an image from in-memory bytes (used for drag-and-drop payloads that
+    /// don't include a filesystem path, common on Wayland).
+    pub(crate) fn load_image_bytes(&mut self, bytes: &[u8], name: Option<&str>) -> Result<(), IoError> {
+        let img = image::load_from_memory(bytes).map_err(IoError::Open)?.to_rgba8();
+        self.load_rgba_image(img, name, None)
+    }
+
+    fn load_rgba_image(
+        &mut self,
+        img: image::RgbaImage,
+        name: Option<&str>,
+        export_path: Option<&str>,
+    ) -> Result<(), IoError> {
         let (w, h) = img.dimensions();
         if w == 0 || h == 0 {
             return Err(IoError::EmptyImage);
@@ -150,13 +166,12 @@ impl Document {
         // Freshly opened from disk — no unsaved modifications despite push_undo() above
         self.unsaved = false;
 
-        let p = std::path::Path::new(path);
-        if let Some(parent) = p.parent() {
-            self.export_path = parent.to_string_lossy().into();
+        if let Some(parent) = export_path {
+            self.export_path = parent.to_owned();
         }
-        if let Some(name) = p.file_name() {
-            self.export_name = name.to_string_lossy().into();
-            self.name = name.to_string_lossy().into_owned();
+        if let Some(name) = name {
+            self.export_name = name.to_owned();
+            self.name = name.to_owned();
         }
         Ok(())
     }
