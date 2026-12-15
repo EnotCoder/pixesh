@@ -82,6 +82,7 @@ impl PixeshApp {
 
     pub(crate) fn update_playback(&mut self, ctx: &egui::Context) {
         let t = ctx.input(|i| i.time);
+        let focused = ctx.input(|i| i.viewport().focused.unwrap_or(false));
         for doc in &mut self.docs {
             if doc.playing {
                 let interval = 1.0 / (doc.fps as f64).max(0.1);
@@ -93,11 +94,15 @@ impl PixeshApp {
                     doc.last_play = t;
                     let next = (doc.active_frame + 1) % doc.frames;
                     doc.set_active_frame(next);
-                    ctx.request_repaint();
-                } else {
+                    if focused {
+                        ctx.request_repaint();
+                    }
+                } else if focused {
                     let remaining = (interval - elapsed).max(0.001);
                     ctx.request_repaint_after(std::time::Duration::from_secs_f64(remaining));
                 }
+                // When unfocused/on another workspace, don't schedule wakeups.
+                // Playback resumes on the next repaint (e.g. when focus returns).
             } else {
                 doc.last_play = 0.0;
             }

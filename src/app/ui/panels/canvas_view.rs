@@ -251,7 +251,7 @@ impl PixeshApp {
 
                         // Keep marching ants animating without pointer movement, but
                         // avoid unfocused wakeups (can trigger Wayland ANR warnings).
-                        if ctx.input(|i| i.viewport().focused.unwrap_or(true)) {
+                        if ctx.input(|i| i.viewport().focused.unwrap_or(false)) {
                             ctx.request_repaint_after(std::time::Duration::from_millis(120));
                         }
 

@@ -60,7 +60,7 @@ impl Snowfall {
             return;
         }
 
-        let focused = ui.input(|i| i.viewport().focused.unwrap_or(true));
+        let focused = ui.input(|i| i.viewport().focused.unwrap_or(false));
         // Animate only while focused. Periodic wakeups while unfocused can make
         // some Wayland compositors mark the app as "Not Responding".
         if focused {

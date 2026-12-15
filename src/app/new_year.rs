@@ -56,7 +56,7 @@ impl NewYear {
             return;
         }
 
-        let focused = ui.input(|i| i.viewport().focused.unwrap_or(true));
+        let focused = ui.input(|i| i.viewport().focused.unwrap_or(false));
         // Animate only while focused to avoid unfocused periodic wakeups.
         if focused {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
