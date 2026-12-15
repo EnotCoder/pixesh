@@ -60,26 +60,36 @@ impl Snowfall {
             return;
         }
 
-        // The overlay is animated independently of mouse movement, but at a
-        // modest rate to avoid pegging the CPU/GPU (which can trigger desktop
-        // "Application Not Responding" prompts).
-        ui.ctx().request_repaint_after(std::time::Duration::from_millis(66));
+        let focused = ui.input(|i| i.viewport().focused.unwrap_or(true));
+        // Animate only while focused. Periodic wakeups while unfocused can make
+        // some Wayland compositors mark the app as "Not Responding".
+        if focused {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(66));
 
-        let target = ((area.width() * area.height()) / 14000.0) as usize;
-        let target = target.clamp(20, 120);
-        while self.flakes.len() < target {
-            let flake = self.new_flake(true);
-            self.flakes.push(flake);
-        }
-        self.flakes.truncate(target);
+            let target = ((area.width() * area.height()) / 14000.0) as usize;
+            let target = target.clamp(20, 120);
+            while self.flakes.len() < target {
+                let flake = self.new_flake(true);
+                self.flakes.push(flake);
+            }
+            self.flakes.truncate(target);
 
-        let dt = ui.input(|i| i.unstable_dt).clamp(0.0, 0.1);
-        for flake in &mut self.flakes {
-            flake.y += flake.speed * dt;
-        }
-        for i in 0..self.flakes.len() {
-            if self.flakes[i].y > 1.08 {
-                self.flakes[i] = self.new_flake(false);
+            let dt = ui.input(|i| i.unstable_dt).clamp(0.0, 0.1);
+            for flake in &mut self.flakes {
+                flake.y += flake.speed * dt;
+            }
+            for i in 0..self.flakes.len() {
+                if self.flakes[i].y > 1.08 {
+                    self.flakes[i] = self.new_flake(false);
+                }
+            }
+        } else if self.flakes.is_empty() {
+            // Keep a static preview when unfocused (no animation/timers).
+            let target = ((area.width() * area.height()) / 14000.0) as usize;
+            let target = target.clamp(20, 120);
+            while self.flakes.len() < target {
+                let flake = self.new_flake(true);
+                self.flakes.push(flake);
             }
         }
 

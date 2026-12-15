@@ -75,9 +75,12 @@ impl PixeshApp {
             }
 
             if self.logo_easter_egg > 0.0 {
-                self.logo_easter_egg -= ui.input(|i| i.unstable_dt) * 2.0;
-                if self.logo_easter_egg < 0.0 { self.logo_easter_egg = 0.0; }
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                if ui.input(|i| i.viewport().focused.unwrap_or(true)) {
+                    self.logo_easter_egg -= ui.input(|i| i.unstable_dt) * 2.0;
+                    if self.logo_easter_egg < 0.0 { self.logo_easter_egg = 0.0; }
+                    ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                }
+                // When unfocused, keep the state but don't schedule periodic wakeups.
             }
 
             let p = ui.painter();

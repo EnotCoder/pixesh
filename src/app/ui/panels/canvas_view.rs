@@ -249,8 +249,11 @@ impl PixeshApp {
                             Vec2::new((x1 - x0 + 1) as f32 * zoom, (y1 - y0 + 1) as f32 * zoom),
                         );
 
-                        // keep marching ants animating even without pointer movement
-                        ctx.request_repaint_after(std::time::Duration::from_millis(120));
+                        // Keep marching ants animating without pointer movement, but
+                        // avoid unfocused wakeups (can trigger Wayland ANR warnings).
+                        if ctx.input(|i| i.viewport().focused.unwrap_or(true)) {
+                            ctx.request_repaint_after(std::time::Duration::from_millis(120));
+                        }
 
                         let dash = 6.0;
                         let gap = 7.0;

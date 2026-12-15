@@ -56,9 +56,11 @@ impl NewYear {
             return;
         }
 
-        // The garland is animated independently of mouse movement. Repaint at
-        // the animation cadence (not every frame) to keep idle CPU low.
-        ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
+        let focused = ui.input(|i| i.viewport().focused.unwrap_or(true));
+        // Animate only while focused to avoid unfocused periodic wakeups.
+        if focused {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
+        }
 
         let time = ui.input(|i| i.time) as f32;
         let tree_tex_id = self
