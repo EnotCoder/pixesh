@@ -312,7 +312,7 @@ impl PixeshApp {
         });
     }
 
-    /// Tab bar row (tab labels + close + add).
+    /// Tab bar row (tab labels + add). Middle mouse button closes a tab.
     fn tab_bar_ui(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             ui.add_space(6.0);
@@ -344,19 +344,15 @@ impl PixeshApp {
                             let label_w = label.len() as f32 * crate::constants::char_w()
                                 * (crate::constants::font(crate::constants::FontRole::Tab) / crate::constants::font_sz())
                                 + 24.0;
-                            let close_w = tab_h;
-                            let tab_w = label_w + close_w;
+                            let tab_w = label_w.max(tab_h);
 
                             let (tab_id, tab_rect) = ui.allocate_space(Vec2::new(tab_w, tab_h));
-                            let close_tex = self.textures.icon(ui, Icon::TabClose);
-                            let (tab_clicked, close_clicked) = tab_button(
+                            let (tab_clicked, middle_clicked) = tab_button(
                                 ui,
                                 tab_id,
                                 tab_rect,
                                 &label,
                                 is_active,
-                                close_tex.id(),
-                                None,
                             );
 
                             // Keep the newly selected tab visible when it changes,
@@ -365,11 +361,11 @@ impl PixeshApp {
                                 ui.scroll_to_rect(tab_rect, Some(egui::Align::Center));
                             }
 
-                            if close_clicked {
+                            if middle_clicked {
                                 self.close_tab(ti);
                                 break;
                             }
-                            if tab_clicked && !close_clicked {
+                            if tab_clicked {
                                 self.active_tab = ti;
                             }
                         }

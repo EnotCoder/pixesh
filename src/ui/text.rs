@@ -4,8 +4,6 @@ use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
 
 use crate::color::lerp_color;
 
-use super::buttons::texture_button;
-
 // ── shared text/label templates ──────────────────────
 /// Base text template: one place maps a semantic font role and colour to egui.
 pub fn text_at(
@@ -110,16 +108,14 @@ pub fn shortcut_row(ui: &mut egui::Ui, keys: &str, text: &str, description_x: f3
     );
 }
 
-/// Dialog tab: active background, label and a texture close button in one row.
-/// Returns `(tab_clicked, close_clicked)`.
+/// Dialog tab: active background and label.
+/// Returns `(tab_clicked, middle_clicked)`.
 pub fn tab_button(
     ui: &mut egui::Ui,
     id: egui::Id,
     rect: Rect,
     label: &str,
     active: bool,
-    close_tex: egui::TextureId,
-    close_tip: Option<&str>,
 ) -> (bool, bool) {
     let resp = ui.interact(rect, id, Sense::click());
     let t_active = ui.ctx().animate_bool(id.with("tab_anim"), active);
@@ -144,11 +140,7 @@ pub fn tab_button(
         crate::constants::text(),
     );
 
-    let close_w = rect.height();
-    let close_rect = Rect::from_min_size(
-        Pos2::new(rect.max.x - close_w, rect.min.y),
-        Vec2::new(close_w, close_w),
-    );
-    let close_clicked = texture_button(ui, id.with("close"), close_rect, close_tex, false, close_tip);
-    (resp.clicked(), close_clicked)
+    let middle_clicked = resp.hovered()
+        && ui.input(|i| i.pointer.button_clicked(egui::PointerButton::Middle));
+    (resp.clicked(), middle_clicked)
 }

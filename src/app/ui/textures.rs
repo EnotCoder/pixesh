@@ -23,7 +23,6 @@ pub(crate) enum Icon {
     MirrorV,
     RoundBrush,
     SquareBrush,
-    TabClose,
     TabPlus,
     PlusLayer,
     MinusLayer,
@@ -53,7 +52,6 @@ impl Icon {
                 "square_brush_icon",
                 include_bytes!("../../../tex/tools/square_brush.png"),
             ),
-            Icon::TabClose => ("tab_close", include_bytes!("../../../tex/tools/clear.png")),
             Icon::TabPlus => ("tab_plus", include_bytes!("../../../tex/layers/plus_layer.png")),
             Icon::PlusLayer => (
                 "plus_layer",
