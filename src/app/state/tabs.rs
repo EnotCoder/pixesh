@@ -41,19 +41,24 @@ impl PixeshApp {
     pub(crate) fn handle_dropped_files(&mut self, ctx: &egui::Context) {
         #[derive(Clone, Default)]
         struct HoverDropState {
-            paths: Vec<std::path::PathBuf>,
+            files: Vec<egui::DroppedFile>,
             was_hovering: bool,
         }
 
         let dropped = ctx.input(|i| i.raw.dropped_files.clone());
         let hovered_count = ctx.input(|i| i.raw.hovered_files.len());
-        let hovered_paths: Vec<std::path::PathBuf> = ctx.input(|i| {
+        let hovered_files: Vec<egui::DroppedFile> = ctx.input(|i| {
             i.raw
                 .hovered_files
                 .iter()
-                .filter_map(|f| f.path.clone())
+                .map(|f| egui::DroppedFile {
+                    path: f.path.clone(),
+                    mime: f.mime.clone(),
+                    ..Default::default()
+                })
                 .collect()
         });
+
         // Some backends/platforms may surface file drops as pasted text/URIs.
         let pasted_paths: Vec<std::path::PathBuf> = ctx.input(|i| {
             let mut out = Vec::new();
@@ -80,45 +85,52 @@ impl PixeshApp {
             d.get_temp::<HoverDropState>(egui::Id::new("hover_drop_state"))
                 .unwrap_or_default()
         });
-        if !hovered_paths.is_empty() {
-            state.paths = hovered_paths;
+        if !hovered_files.is_empty() {
+            state.files = hovered_files;
             state.was_hovering = true;
         }
 
         let mut files_to_open: Vec<egui::DroppedFile> = dropped;
-        let has_real_drop_payload = files_to_open
+        let mut has_real_drop_payload = files_to_open
             .iter()
             .any(|f| f.path.is_some() || f.bytes.is_some() || !f.name.is_empty());
 
         // Wayland/backend fallback: some environments report hovered files but do
         // not deliver DroppedFile on release. When hover ends, try opening the
-        // last hovered paths.
+        // last hovered payloads (paths/URIs/bytes). Also use hover payload when
+        // dropped payload exists but is empty/unusable.
         let hover_ended = state.was_hovering && hovered_count == 0;
-        if files_to_open.is_empty() && hover_ended && !state.paths.is_empty() {
-            files_to_open = state
-                .paths
-                .drain(..)
-                .map(|p| egui::DroppedFile {
-                    path: Some(p),
-                    ..Default::default()
-                })
-                .collect();
+        if hover_ended && !state.files.is_empty() && (!has_real_drop_payload || files_to_open.is_empty()) {
+            files_to_open = std::mem::take(&mut state.files);
             state.was_hovering = false;
         } else if hover_ended {
             state.was_hovering = false;
-            state.paths.clear();
+            state.files.clear();
         }
 
-        if has_real_drop_payload {
-            state.was_hovering = false;
-            state.paths.clear();
-        }
+        has_real_drop_payload = files_to_open
+            .iter()
+            .any(|f| f.path.is_some() || f.bytes.is_some() || !f.name.is_empty());
 
-        if files_to_open.is_empty() && !pasted_paths.is_empty() {
+        // Some Wayland/file-manager combos deliver the URI list as a paste event.
+        if !has_real_drop_payload && !pasted_paths.is_empty() {
             files_to_open = pasted_paths
                 .into_iter()
                 .map(|p| egui::DroppedFile { path: Some(p), ..Default::default() })
                 .collect();
+            has_real_drop_payload = !files_to_open.is_empty();
+        } else if files_to_open.is_empty() && !pasted_paths.is_empty() {
+            files_to_open = pasted_paths
+                .into_iter()
+                .map(|p| egui::DroppedFile { path: Some(p), ..Default::default() })
+                .collect();
+            has_real_drop_payload = !files_to_open.is_empty();
+        }
+
+        if has_real_drop_payload && hovered_count == 0 {
+            // Keep state clean once we have a real payload to process.
+            state.was_hovering = false;
+            state.files.clear();
         }
 
         ctx.data_mut(|d| d.insert_temp(egui::Id::new("hover_drop_state"), state));
@@ -159,6 +171,14 @@ impl PixeshApp {
             let (o, f) = self.open_dropped_uri_list(bytes);
             if o > 0 || f > 0 {
                 return (o, f);
+            }
+            // Some platforms put a single URI/path in `name`/bytes without
+            // marking it as a list; try text parsing before image decode.
+            if let Ok(text) = std::str::from_utf8(bytes) {
+                let (o, f) = self.open_dropped_text(text);
+                if o > 0 || f > 0 {
+                    return (o, f);
+                }
             }
             // Try decoding as image bytes (web/portal payloads).
             let display_name = name.unwrap_or("Dropped image");
