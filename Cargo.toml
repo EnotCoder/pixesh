@@ -42,3 +42,5 @@ mlua = { version = "0.10", default-features = false, features = ["lua54", "vendo
 
 # GTK3 file dialogs; Linux only in practice.
 rfd = { version = "0.15", default-features = false, features = ["gtk3"], optional = true }
+# Needed to pass the native window handle to rfd as dialog parent (Wayland/X11).
+raw-window-handle = "0.6"

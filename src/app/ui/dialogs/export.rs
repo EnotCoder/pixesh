@@ -118,10 +118,9 @@ impl PixeshApp {
                         false,
                         false,
                         None,
-                    )
-                        && let Some(path) = rfd::FileDialog::new().set_directory(&home).pick_folder() {
-                            self.docs[i].export_path = path.to_string_lossy().into();
-                        }
+                    ) {
+                        self.request_export_folder_dialog();
+                    }
                 }
 
                 // scale buttons
@@ -235,30 +234,8 @@ impl PixeshApp {
                 }
 
                 let enter = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-                if enter || save_clicked {
-                    let dir = if self.docs[i].export_path.is_empty() { home.clone() } else { self.docs[i].export_path.clone() };
-                    let scale = self.export_scale.max(1) as u32;
-                    let base = if let Some(p) = self.docs[i].export_name.rfind('.') {
-                        self.docs[i].export_name[..p].to_string()
-                    } else {
-                        self.docs[i].export_name.clone()
-                    };
-                    
-                    if self.export_sheet && self.docs[i].frames > 1 {
-                        let path = format!("{}/{}.png", dir, base);
-                        let _ = self.docs[i].save_png_sheet(&path, scale, self.export_bg);
-                    } else if self.docs[i].frames > 1 {
-                        // Auto-export to multiple PNGs if animation exists and not sheet
-                        let _ = self.docs[i].save_frame_pngs(&dir, &base, scale, self.export_bg);
-                    } else {
-                        let path = format!("{}/{}.png", dir, base);
-                        let _ = self.docs[i].save_png(&path, scale, self.export_bg);
-                        if self.export_layers {
-                            let _ = self.docs[i].save_layer_pngs(&dir, scale, self.export_bg);
-                        }
-                    }
-                    
-                    self.docs[i].unsaved = false;
+                if (enter || save_clicked) && !self.save_in_progress {
+                    self.request_save_export(i, std::path::PathBuf::from(&home));
                     self.show_export = false;
                 }
         });

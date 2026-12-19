@@ -2873,6 +2873,7 @@ dependencies = [
  "eframe",
  "image",
  "mlua",
+ "raw-window-handle",
  "rfd",
  "serde",
 ]

@@ -2,6 +2,7 @@
 
 pub(crate) mod actions;
 pub(crate) mod color;
+pub(crate) mod file_dialogs;
 pub(crate) mod layout;
 pub(crate) mod prefs;
 pub(crate) mod tabs;
@@ -11,6 +12,7 @@ pub(crate) mod update;
 mod tests;
 
 use std::collections::HashMap;
+use std::sync::mpsc;
 
 use eframe::egui::{self, Color32};
 
@@ -161,6 +163,17 @@ pub struct PixeshApp {
     /// periodic hitch they can cause on some platforms).
     #[cfg(feature = "persistence")]
     last_saved_prefs: Option<crate::app::config::Prefs>,
+
+    /// Native window handle cached for rfd parent attachment (set from Frame).
+    #[cfg(feature = "rfd")]
+    pub(crate) window_handle: Option<file_dialogs::ParentWindowHandle>,
+    /// Pending async file dialog result (open file / pick export folder).
+    #[cfg(feature = "rfd")]
+    pub(crate) pending_file_dialog: Option<file_dialogs::PendingFileDialog>,
+    /// Pending background save/export result.
+    pub(crate) pending_save: Option<mpsc::Receiver<file_dialogs::SaveResult>>,
+    /// Prevents starting the same save twice while one is running.
+    pub(crate) save_in_progress: bool,
 }
 
 impl PixeshApp {
@@ -242,6 +255,12 @@ impl PixeshApp {
             new_year: crate::app::new_year::NewYear::default(),
             #[cfg(feature = "persistence")]
             last_saved_prefs: None,
+            #[cfg(feature = "rfd")]
+            window_handle: None,
+            #[cfg(feature = "rfd")]
+            pending_file_dialog: None,
+            pending_save: None,
+            save_in_progress: false,
         }
     }
 }

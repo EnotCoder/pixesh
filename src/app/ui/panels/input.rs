@@ -182,14 +182,7 @@ impl PixeshApp {
             Action::OpenFile => {
                 #[cfg(feature = "rfd")]
                 {
-                    let home = crate::app::config::default_dir();
-                    if let Some(path) = rfd::FileDialog::new()
-                        .set_directory(&home)
-                        .add_filter("Images", &["png", "jpg", "jpeg", "gif", "bmp", "webp", "tiff", "tga"])
-                        .pick_file()
-                    {
-                        self.open_path(&path);
-                    }
+                    self.request_open_file_dialog();
                 }
             }
             Action::NextTab => {

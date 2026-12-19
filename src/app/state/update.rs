@@ -35,6 +35,13 @@ impl eframe::App for PixeshApp {
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.last_time = ctx.input(|i| i.time);
+        #[cfg(feature = "rfd")]
+        {
+            if self.window_handle.is_none() {
+                self.window_handle = crate::app::state::file_dialogs::ParentWindowHandle::from_frame(_frame);
+            }
+        }
+        self.poll_background_tasks(ctx);
         self.handle_input(ctx);
         // Ctrl+Shift+R (or any other reload) may have changed the theme.
         let version = crate::app::lua_config::version();
@@ -61,6 +68,11 @@ impl eframe::App for PixeshApp {
         self.ui_dialogs(ctx);
         self.draw_drop_overlay(ctx);
         self.ui_panel_drag(ctx);
+
+        // Keep the event loop alive when unfocused/idle so Wayland/Hyprland
+        // pings get answered and the window is not marked "Not Responding".
+        // Animations request faster repaints themselves.
+        ctx.request_repaint_after(std::time::Duration::from_millis(500));
 
         if ctx.input(|i| i.viewport().close_requested()) && self.any_unsaved() && !self.show_quit_dialog && !self.close_handled {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);

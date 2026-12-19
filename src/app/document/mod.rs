@@ -25,6 +25,7 @@ pub(crate) struct Layer {
     pub(crate) visible: bool,
 }
 
+#[derive(Clone)]
 pub(crate) struct Snapshot {
     pub(crate) layers: Vec<Layer>,
     pub(crate) active: usize,
@@ -40,6 +41,7 @@ pub(crate) struct Snapshot {
 }
 
 // ── Document: per-image state ────────────────────────
+#[derive(Clone)]
 pub(crate) struct Document {
     pub(crate) name: String,
     pub(crate) layers: Vec<Layer>,
