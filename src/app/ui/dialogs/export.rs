@@ -235,7 +235,7 @@ impl PixeshApp {
 
                 let enter = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
                 if (enter || save_clicked) && !self.save_in_progress {
-                    self.request_save_export(i, std::path::PathBuf::from(&home));
+                    self.request_save_export(i, home.clone());
                     self.show_export = false;
                 }
         });

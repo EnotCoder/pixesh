@@ -7,10 +7,20 @@
 use crate::constants::{BrushShape, Edge, Tool};
 
 /// Initial directory for native file dialogs.
-pub(crate) fn default_dir() -> String {
-    std::env::var("HOME")
-        .or_else(|_| std::env::var("EXTERNAL_STORAGE")) // Android fallback
-        .unwrap_or_else(|_| "/".into())
+pub(crate) fn default_dir() -> std::path::PathBuf {
+    #[cfg(windows)]
+    {
+        if let Some(home) = std::env::var_os("USERPROFILE") {
+            return std::path::PathBuf::from(home);
+        }
+    }
+    if let Some(home) = std::env::var_os("HOME") {
+        return std::path::PathBuf::from(home);
+    }
+    if let Some(storage) = std::env::var_os("EXTERNAL_STORAGE") {
+        return std::path::PathBuf::from(storage);
+    }
+    std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."))
 }
 
 /// Key used in eframe storage (serialized as RON).
