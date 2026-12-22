@@ -90,6 +90,7 @@ impl PixeshApp {
                                     &self.text_buffer,
                                     self.color,
                                     self.text_scale,
+                                    self.paint_mode,
                                 );
                             }
                         self.show_text = false;

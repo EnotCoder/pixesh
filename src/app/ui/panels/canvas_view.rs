@@ -40,6 +40,7 @@ impl PixeshApp {
                 let i = self.active_tab;
                 let brush = self.brush;
                 let shape = self.brush_shape;
+                let paint_mode = self.paint_mode;
                 let tool = self.tool;
                 let color = self.color;
                 let dialog_open = self.dialog_open();
@@ -550,7 +551,7 @@ impl PixeshApp {
                         if resp.clicked_by(egui::PointerButton::Primary) {
                             self.docs[i].commit_pending_paste();
                             if let Some(p) = cp(&resp) {
-                                self.docs[i].handle_fill(p.0, p.1, color);
+                                self.docs[i].handle_fill(p.0, p.1, color, paint_mode);
                             }
                         }
                     }
@@ -598,14 +599,14 @@ impl PixeshApp {
                         if self.docs[i].last_px_primary.is_none()
                             && ctx.input(|i| i.pointer.primary_down())
                                 && let Some(p) = cp(&resp) {
-                                    self.docs[i].handle_brush_press(p.0, p.1, paint_color, brush, shape);
+                                    self.docs[i].handle_brush_press(p.0, p.1, paint_color, brush, shape, paint_mode);
                                 }
                         if resp.dragged_by(egui::PointerButton::Primary) {
                             if let Some(p) = cp(&resp) {
                                 if shift {
-                                    self.docs[i].handle_brush_shift_drag(p.0, p.1, paint_color, brush, shape);
+                                    self.docs[i].handle_brush_shift_drag(p.0, p.1, paint_color, brush, shape, paint_mode);
                                 } else {
-                                    self.docs[i].handle_brush_drag(p.0, p.1, paint_color, brush, shape);
+                                    self.docs[i].handle_brush_drag(p.0, p.1, paint_color, brush, shape, paint_mode);
                                 }
                             } else {
                                 self.docs[i].last_px_primary = None;
@@ -632,11 +633,11 @@ impl PixeshApp {
                             );
                         }
                         if shift {
-                            self.docs[i].handle_brush_shift_drag(p.0, p.1, Color32::TRANSPARENT, brush, shape);
+                            self.docs[i].handle_brush_shift_drag(p.0, p.1, Color32::TRANSPARENT, brush, shape, paint_mode);
                         } else if let Some(last) = self.docs[i].last_px_secondary {
-                            self.docs[i].paint_line(last.0, last.1, p.0, p.1, Color32::TRANSPARENT, brush, shape);
+                            self.docs[i].paint_line(last.0, last.1, p.0, p.1, Color32::TRANSPARENT, brush, shape, paint_mode);
                         } else {
-                            self.docs[i].paint_pixel(p.0, p.1, Color32::TRANSPARENT, brush, shape);
+                            self.docs[i].paint_pixel(p.0, p.1, Color32::TRANSPARENT, brush, shape, paint_mode);
                         }
                         self.docs[i].last_px_secondary = Some(p);
                     } else {
@@ -647,7 +648,7 @@ impl PixeshApp {
                     self.docs[i].commit_pending_paste();
                     if let Some(p) = cp(&resp) {
                         self.docs[i].push_undo();
-                        self.docs[i].paint_pixel(p.0, p.1, Color32::TRANSPARENT, brush, shape);
+                        self.docs[i].paint_pixel(p.0, p.1, Color32::TRANSPARENT, brush, shape, paint_mode);
                     }
                 }
 

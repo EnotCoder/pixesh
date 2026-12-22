@@ -35,6 +35,7 @@ impl PixeshApp {
             zoom_speed: self.zoom_speed,
             brush: self.brush,
             brush_shape: self.brush_shape,
+            paint_mode: self.paint_mode,
             tool: self.tool,
             rgba: [
                 self.rgb_r.clamp(0.0, 255.0) as u8,
@@ -70,6 +71,7 @@ impl PixeshApp {
         self.zoom_speed = prefs.zoom_speed;
         self.brush = prefs.brush;
         self.brush_shape = prefs.brush_shape;
+        self.paint_mode = prefs.paint_mode;
         self.tool = prefs.tool;
         self.set_color(Color32::from_rgba_unmultiplied(
             prefs.rgba[0], prefs.rgba[1], prefs.rgba[2], prefs.rgba[3],

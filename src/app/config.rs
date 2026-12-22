@@ -4,7 +4,7 @@
 //! egui keeps them in `egui::Memory`, while eframe serializes the memory into app.ron.
 //! This module manages custom application state that egui does not track.
 
-use crate::constants::{BrushShape, Edge, Tool};
+use crate::constants::{BrushShape, Edge, PaintMode, Tool};
 
 /// Initial directory for native file dialogs.
 pub(crate) fn default_dir() -> std::path::PathBuf {
@@ -52,6 +52,8 @@ pub(crate) struct Prefs {
     pub zoom_speed: f32,
     pub brush: f32,
     pub brush_shape: BrushShape,
+    /// How a translucent brush/fill behaves on existing pixels.
+    pub paint_mode: PaintMode,
     pub tool: Tool,
     /// Current color stored as RGBA.
     pub rgba: [u8; 4],
@@ -76,6 +78,7 @@ impl Default for Prefs {
             zoom_speed: 1.0,
             brush: 1.0,
             brush_shape: BrushShape::Square,
+            paint_mode: PaintMode::Blend,
             tool: Tool::Brush,
             rgba: [0, 0, 0, 255],
             color_history: Vec::new(),

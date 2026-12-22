@@ -55,11 +55,6 @@ pub enum FileDialogResult {
     Cancelled,
 }
 
-pub struct OpenedDocument {
-    pub doc: crate::app::document::Document,
-    pub name: String,
-}
-
 #[derive(Debug)]
 pub struct SaveResult {
     pub doc_index: usize,

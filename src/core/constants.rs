@@ -12,6 +12,15 @@ pub enum ExportBg { Transparent, White, Black, Checker }
 #[derive(PartialEq, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub enum BrushShape { Round, Square }
 
+/// How a non-opaque brush/fill interacts with pixels already on the layer.
+#[derive(PartialEq, Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+pub enum PaintMode {
+    /// Normal source-over compositing: the colour mixes with what is below.
+    Blend,
+    /// Replace the pixel with the chosen RGBA as-is ("full fill").
+    Overwrite,
+}
+
 // ── Panel layout ──
 
 /// Which edge of the window a panel occupies. Panels can be dragged between edges,

@@ -103,6 +103,8 @@ const FONT: [[u8; 5]; 95] = [
     [0x08,0x08,0x2a,0x1c,0x08], // 126 ~
 ];
 
+use crate::constants::PaintMode;
+
 pub(crate) fn draw_text(
     doc: &mut Document,
     x: i32,
@@ -110,6 +112,7 @@ pub(crate) fn draw_text(
     text: &str,
     color: Color32,
     scale: i32,
+    mode: PaintMode,
 ) {
     let idx = doc.active_layer;
     if idx >= doc.layers.len() { return; }
@@ -141,10 +144,13 @@ pub(crate) fn draw_text(
                             if px >= 0 && px < w && py >= 0 && py < h {
                                 let i = (py * w + px) as usize;
                                 // Text uses the selected colour just like the
-                                // brush: translucent glyphs blend, alpha 0
-                                // leaves the layer untouched.
+                                // brush: translucent glyphs blend or overwrite,
+                                // alpha 0 leaves the layer untouched.
                                 if color.a() > 0 {
-                                    pixels[i] = crate::color::blend_over(color, pixels[i]);
+                                    pixels[i] = match mode {
+                                        PaintMode::Blend => crate::color::blend_over(color, pixels[i]),
+                                        PaintMode::Overwrite => color,
+                                    };
                                     any_drawn = true;
                                 }
                             }

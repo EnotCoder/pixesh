@@ -451,6 +451,33 @@ impl PixeshApp {
                         }
                 });
 
+                // Paint mode for translucent colours (shown only when alpha < 255).
+                if self.rgb_a < 255.0 {
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        ui.add_space(crate::constants::panel_pad());
+                        let font = crate::constants::font(crate::constants::FontRole::Small);
+                        let h = 26.0;
+                        if text_button_auto(
+                            ui, 0.0, h, "Overwrite", font,
+                            self.paint_mode == PaintMode::Overwrite,
+                            false,
+                            Some("Replace pixels with the chosen color and alpha"),
+                        ) {
+                            self.paint_mode = PaintMode::Overwrite;
+                        }
+                        ui.add_space(4.0);
+                        if text_button_auto(
+                            ui, 0.0, h, "Blend", font,
+                            self.paint_mode == PaintMode::Blend,
+                            false,
+                            Some("Mix the chosen color with existing pixels"),
+                        ) {
+                            self.paint_mode = PaintMode::Blend;
+                        }
+                    });
+                }
+
                 ui.add_space(4.0);
     }
 }

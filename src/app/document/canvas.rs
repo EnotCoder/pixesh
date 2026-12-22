@@ -5,18 +5,25 @@ use eframe::egui::{Color32, Pos2};
 
 use super::Document;
 use crate::color::blend_over;
-use crate::constants::BrushShape;
+use crate::constants::{BrushShape, PaintMode};
 
 pub(crate) fn checker_cell(zoom: f32) -> i32 {
     ((crate::constants::checker_px() / zoom.max(0.1)).round() as i32).max(1)
 }
 
 /// Stamp one brush pixel. Full transparency means "eraser" (the eraser tool
-/// and right-click pass `Color32::TRANSPARENT`); every other colour is
-/// composited over what is already on the layer. `touched` deduplicates dabs
-/// inside one stroke so a translucent brush does not build up on itself.
+/// and right-click pass `Color32::TRANSPARENT`). Other colours either blend
+/// over the existing pixel (normal) or replace it completely ("full fill").
+/// `touched` deduplicates dabs inside one stroke so a translucent brush does
+/// not build up on itself.
 #[inline]
-fn stamp(pixels: &mut [Color32], i: usize, color: Color32, touched: &mut HashSet<usize>) {
+fn stamp(
+    pixels: &mut [Color32],
+    i: usize,
+    color: Color32,
+    touched: &mut HashSet<usize>,
+    mode: PaintMode,
+) {
     if color.a() == 0 {
         pixels[i] = Color32::TRANSPARENT;
         return;
@@ -24,7 +31,10 @@ fn stamp(pixels: &mut [Color32], i: usize, color: Color32, touched: &mut HashSet
     if !touched.insert(i) {
         return;
     }
-    pixels[i] = blend_over(color, pixels[i]);
+    pixels[i] = match mode {
+        PaintMode::Blend => blend_over(color, pixels[i]),
+        PaintMode::Overwrite => color,
+    };
 }
 
 fn brush_mask(dx: i32, dy: i32, b: i32, shape: BrushShape) -> bool {
@@ -90,7 +100,15 @@ impl Document {
         self.canvas_dirty = true;
     }
 
-    pub(crate) fn paint_pixel(&mut self, px: i32, py: i32, color: Color32, brush: f32, shape: BrushShape) {
+    pub(crate) fn paint_pixel(
+        &mut self,
+        px: i32,
+        py: i32,
+        color: Color32,
+        brush: f32,
+        shape: BrushShape,
+        mode: PaintMode,
+    ) {
         let idx = self.active_layer;
         if idx >= self.layers.len() { return; }
         let w = self.width as i32;
@@ -110,7 +128,7 @@ impl Document {
                     None => true,
                 };
                 if x >= 0 && x < w && y >= 0 && y < h && in_sel {
-                    stamp(pixels, (y * w + x) as usize, color, &mut touched);
+                    stamp(pixels, (y * w + x) as usize, color, &mut touched, mode);
                 }
             }
         }
@@ -119,7 +137,17 @@ impl Document {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn paint_line(&mut self, x0: i32, y0: i32, x1: i32, y1: i32, color: Color32, brush: f32, shape: BrushShape) {
+    pub(crate) fn paint_line(
+        &mut self,
+        x0: i32,
+        y0: i32,
+        x1: i32,
+        y1: i32,
+        color: Color32,
+        brush: f32,
+        shape: BrushShape,
+        mode: PaintMode,
+    ) {
         let idx = self.active_layer;
         if idx >= self.layers.len() { return; }
         let w = self.width as i32;
@@ -147,7 +175,7 @@ impl Document {
                         None => true,
                     };
                     if x >= 0 && x < w && y >= 0 && y < h && in_sel {
-                        stamp(pixels, (y * w + x) as usize, color, &mut touched);
+                        stamp(pixels, (y * w + x) as usize, color, &mut touched, mode);
                     }
                 }
             }
@@ -160,7 +188,7 @@ impl Document {
         self.canvas_dirty = true;
     }
 
-    pub(crate) fn flood_fill(&mut self, px: i32, py: i32, new: Color32) {
+    pub(crate) fn flood_fill(&mut self, px: i32, py: i32, new: Color32, mode: PaintMode) {
         let idx = self.active_layer;
         if idx >= self.layers.len() { return; }
         let w = self.width as i32;
@@ -184,10 +212,17 @@ impl Document {
             };
             if !in_s { continue; }
             if pixels[i as usize] != target { continue; }
-            // A translucent fill composites over existing pixels. If the
-            // result happens to equal the target, do not revisit this pixel
-            // through its neighbours (that would loop forever).
-            let filled = if new.a() == 0 { Color32::TRANSPARENT } else { blend_over(new, target) };
+            // A translucent fill composites over existing pixels (Blend) or
+            // replaces them as-is (Overwrite). If the result equals the target,
+            // do not revisit this pixel through its neighbours (that would loop).
+            let filled = if new.a() == 0 {
+                Color32::TRANSPARENT
+            } else {
+                match mode {
+                    PaintMode::Blend => blend_over(new, target),
+                    PaintMode::Overwrite => new,
+                }
+            };
             if filled == target { continue; }
             pixels[i as usize] = filled;
             if cx > 0     { stack.push((cx - 1, cy)); }

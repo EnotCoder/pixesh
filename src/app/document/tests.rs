@@ -3,7 +3,7 @@ use std::sync::Arc;
 use eframe::egui::Color32;
 
 use crate::app::document::{Document, MASCOT_SIDE};
-use crate::constants::BrushShape;
+use crate::constants::{BrushShape, PaintMode};
 
 fn half_blue() -> Color32 {
     Color32::from_rgba_unmultiplied(0, 0, 255, 128)
@@ -72,8 +72,8 @@ fn composite_blends_translucent_layers_instead_of_hiding_lower_ones() {
 #[test]
 fn translucent_brush_blends_with_pixels_already_on_the_layer() {
     let mut doc = Document::new_sized("t", 4, 4);
-    doc.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square);
-    doc.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square);
+    doc.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square, PaintMode::Blend);
+    doc.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square, PaintMode::Blend);
 
     let px = doc.layers[0].cels[0][4 + 1];
     assert_eq!(
@@ -86,14 +86,14 @@ fn translucent_brush_blends_with_pixels_already_on_the_layer() {
 #[test]
 fn one_translucent_stroke_does_not_build_up_on_overlapping_dabs() {
     let mut doc = Document::new_sized("t", 4, 4);
-    doc.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square);
-    doc.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square);
+    doc.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square, PaintMode::Blend);
+    doc.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square, PaintMode::Blend);
     let single = doc.layers[0].cels[0][4 + 1];
 
     let mut doc2 = Document::new_sized("t", 4, 4);
-    doc2.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square);
-    doc2.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square);
-    doc2.paint_line(1, 1, 3, 1, half_blue(), 1.0, BrushShape::Square);
+    doc2.handle_brush_press(1, 1, opaque_red(), 1.0, BrushShape::Square, PaintMode::Blend);
+    doc2.handle_brush_press(1, 1, half_blue(), 1.0, BrushShape::Square, PaintMode::Blend);
+    doc2.paint_line(1, 1, 3, 1, half_blue(), 1.0, BrushShape::Square, PaintMode::Blend);
 
     assert_eq!(
         doc2.layers[0].cels[0][4 + 1], single,
@@ -104,16 +104,16 @@ fn one_translucent_stroke_does_not_build_up_on_overlapping_dabs() {
 #[test]
 fn eraser_still_clears_the_pixel() {
     let mut doc = Document::new_sized("t", 2, 2);
-    doc.handle_brush_press(0, 0, opaque_red(), 1.0, BrushShape::Square);
-    doc.handle_brush_press(0, 0, Color32::TRANSPARENT, 1.0, BrushShape::Square);
+    doc.handle_brush_press(0, 0, opaque_red(), 1.0, BrushShape::Square, PaintMode::Blend);
+    doc.handle_brush_press(0, 0, Color32::TRANSPARENT, 1.0, BrushShape::Square, PaintMode::Blend);
     assert_eq!(doc.layers[0].cels[0][0], Color32::TRANSPARENT);
 }
 
 #[test]
 fn translucent_fill_blends_with_the_existing_colour() {
     let mut doc = Document::new_sized("t", 2, 2);
-    doc.handle_fill(0, 0, opaque_red());
-    doc.handle_fill(0, 0, half_blue());
+    doc.handle_fill(0, 0, opaque_red(), PaintMode::Blend);
+    doc.handle_fill(0, 0, half_blue(), PaintMode::Blend);
     assert_eq!(
         doc.layers[0].cels[0][0].to_srgba_unmultiplied(),
         [127, 0, 128, 255],
@@ -153,4 +153,37 @@ fn mascot_is_a_faithful_copy_of_the_source_png() {
             assert_eq!(px[y * MASCOT_SIDE + x], want, "пиксель ({x},{y}) разошёлся");
         }
     }
+}
+
+
+#[test]
+fn overwrite_brush_replaces_pixel_with_chosen_rgba() {
+    let mut doc = Document::new_sized("t", 2, 2);
+    doc.handle_brush_press(0, 0, opaque_red(), 1.0, BrushShape::Square, PaintMode::Blend);
+    doc.handle_brush_press(0, 0, half_blue(), 1.0, BrushShape::Square, PaintMode::Overwrite);
+    assert_eq!(
+        doc.layers[0].cels[0][0].to_srgba_unmultiplied(),
+        [0, 0, 255, 128],
+        "overwrite keeps the chosen alpha instead of blending"
+    );
+}
+
+#[test]
+fn overwrite_fill_replaces_pixels_with_chosen_rgba() {
+    let mut doc = Document::new_sized("t", 2, 2);
+    doc.handle_fill(0, 0, opaque_red(), PaintMode::Blend);
+    doc.handle_fill(0, 0, half_blue(), PaintMode::Overwrite);
+    assert_eq!(
+        doc.layers[0].cels[0][0].to_srgba_unmultiplied(),
+        [0, 0, 255, 128],
+        "overwrite fill replaces the existing colour"
+    );
+}
+
+#[test]
+fn transparent_color_still_erases_in_overwrite_mode() {
+    let mut doc = Document::new_sized("t", 2, 2);
+    doc.handle_brush_press(0, 0, opaque_red(), 1.0, BrushShape::Square, PaintMode::Blend);
+    doc.handle_brush_press(0, 0, Color32::TRANSPARENT, 1.0, BrushShape::Square, PaintMode::Overwrite);
+    assert_eq!(doc.layers[0].cels[0][0], Color32::TRANSPARENT);
 }
