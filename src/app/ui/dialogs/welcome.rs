@@ -256,10 +256,7 @@ impl PixeshApp {
     }
 
     fn open_file_dialog(&mut self) {
-        #[cfg(feature = "rfd")]
-        {
-            self.request_open_file_dialog();
-        }
+        self.open_image_picker();
     }
 }
 

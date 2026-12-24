@@ -8,6 +8,7 @@ mod color;
 mod resize;
 mod effects;
 mod export;
+mod file_picker;
 mod help;
 mod panels;
 mod settings;
@@ -43,6 +44,7 @@ impl PixeshApp {
         self.ui_scale_dialog(ctx);
         self.ui_text_dialog(ctx);
         self.ui_color_input_dialog(ctx);
+        self.ui_file_picker_dialog(ctx);
     }
 }
 

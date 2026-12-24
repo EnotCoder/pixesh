@@ -48,6 +48,8 @@ impl PixeshApp {
                 .iter()
                 .map(|c| [c.r(), c.g(), c.b(), c.a()])
                 .collect(),
+            open_dir: self.last_open_dir.clone(),
+            export_dir: self.last_export_dir.clone(),
         }
     }
 
@@ -73,6 +75,8 @@ impl PixeshApp {
         self.brush_shape = prefs.brush_shape;
         self.paint_mode = prefs.paint_mode;
         self.tool = prefs.tool;
+        self.last_open_dir = prefs.open_dir;
+        self.last_export_dir = prefs.export_dir;
         self.set_color(Color32::from_rgba_unmultiplied(
             prefs.rgba[0], prefs.rgba[1], prefs.rgba[2], prefs.rgba[3],
         ));
@@ -96,6 +100,7 @@ impl PixeshApp {
         self.show_color_input = false;
         self.color_input_buf.clear();
         self.color_input_error = None;
+        self.file_picker = None;
         self.show_welcome = self.welcome_show_again;
         if self.tool == Tool::Effects { self.tool = Tool::Brush; }
         self.renaming_layer = None;

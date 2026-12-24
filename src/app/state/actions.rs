@@ -13,6 +13,7 @@ impl PixeshApp {
             || self.show_quit_dialog || self.show_clear_confirm
             || self.show_text || self.show_welcome
             || self.show_color_input || self.show_effects
+            || self.file_picker.is_some()
     }
 
     /// Current drag offset of a dialog, relative to the screen centre.

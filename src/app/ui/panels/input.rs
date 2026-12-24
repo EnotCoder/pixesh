@@ -180,10 +180,7 @@ impl PixeshApp {
                 self.show_color_input = true;
             }
             Action::OpenFile => {
-                #[cfg(feature = "rfd")]
-                {
-                    self.request_open_file_dialog();
-                }
+                self.open_image_picker();
             }
             Action::NextTab => {
                 let n = self.docs.len();
@@ -253,7 +250,9 @@ impl PixeshApp {
                 }
             }
             Action::Escape => {
-                if self.show_clear_confirm {
+                if let Some(picker) = self.file_picker.take() {
+                    self.remember_picker_dir(&picker);
+                } else if self.show_clear_confirm {
                     self.show_clear_confirm = false;
                 } else if self.show_color_input {
                     // The text field owns Escape while the colour dialog is up.
@@ -568,6 +567,20 @@ mod tests {
         app.show_help = true;
         press(&mut app, Key::Escape, Modifiers::NONE);
         assert!(!app.show_help);
+    }
+
+    #[test]
+    fn ctrl_o_opens_the_in_app_picker_and_escape_remembers_its_folder() {
+        let mut app = PixeshApp::new();
+        app.show_welcome = false;
+        press(&mut app, Key::O, Modifiers::CTRL);
+        assert!(app.file_picker.is_some(), "Ctrl+O должен открывать встроенный выбор файлов");
+        assert!(app.dialog_open());
+        let dir = app.file_picker.as_ref().unwrap().dir.to_string_lossy().into_owned();
+
+        press(&mut app, Key::Escape, Modifiers::NONE);
+        assert!(app.file_picker.is_none(), "Esc закрывает выбор файлов");
+        assert_eq!(app.last_open_dir, dir, "папка запоминается даже при отмене");
     }
 
     #[test]

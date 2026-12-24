@@ -3,6 +3,7 @@
 pub(crate) mod actions;
 pub(crate) mod color;
 pub(crate) mod file_dialogs;
+pub(crate) mod file_picker;
 pub(crate) mod layout;
 pub(crate) mod prefs;
 pub(crate) mod tabs;
@@ -165,12 +166,12 @@ pub struct PixeshApp {
     #[cfg(feature = "persistence")]
     last_saved_prefs: Option<crate::app::config::Prefs>,
 
-    /// Native window handle cached for rfd parent attachment (set from Frame).
-    #[cfg(feature = "rfd")]
-    pub(crate) window_handle: Option<file_dialogs::ParentWindowHandle>,
-    /// Pending async file dialog result (open file / pick export folder).
-    #[cfg(feature = "rfd")]
-    pub(crate) pending_file_dialog: Option<file_dialogs::PendingFileDialog>,
+    /// In-app file/folder picker. `None` means closed.
+    pub(crate) file_picker: Option<file_picker::FilePicker>,
+    /// Last folders used by the picker, persisted in `Prefs`.
+    pub(crate) last_open_dir: String,
+    pub(crate) last_export_dir: String,
+
     /// Pending background save/export result.
     pub(crate) pending_save: Option<mpsc::Receiver<file_dialogs::SaveResult>>,
     /// Prevents starting the same save twice while one is running.
@@ -257,10 +258,9 @@ impl PixeshApp {
             new_year: crate::app::new_year::NewYear::default(),
             #[cfg(feature = "persistence")]
             last_saved_prefs: None,
-            #[cfg(feature = "rfd")]
-            window_handle: None,
-            #[cfg(feature = "rfd")]
-            pending_file_dialog: None,
+            file_picker: None,
+            last_open_dir: prefs.open_dir.clone(),
+            last_export_dir: prefs.export_dir.clone(),
             pending_save: None,
             save_in_progress: false,
         }

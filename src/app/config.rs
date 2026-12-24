@@ -6,7 +6,7 @@
 
 use crate::constants::{BrushShape, Edge, PaintMode, Tool};
 
-/// Initial directory for native file dialogs.
+/// Initial directory for the built-in file picker.
 pub(crate) fn default_dir() -> std::path::PathBuf {
     #[cfg(windows)]
     {
@@ -58,6 +58,10 @@ pub(crate) struct Prefs {
     /// Current color stored as RGBA.
     pub rgba: [u8; 4],
     pub color_history: Vec<[u8; 4]>,
+    /// Last folder visited in the open-image picker.
+    pub open_dir: String,
+    /// Last folder used/visited in the export-folder picker.
+    pub export_dir: String,
 }
 
 impl Default for Prefs {
@@ -82,6 +86,8 @@ impl Default for Prefs {
             tool: Tool::Brush,
             rgba: [0, 0, 0, 255],
             color_history: Vec::new(),
+            open_dir: String::new(),
+            export_dir: String::new(),
         }
     }
 }
@@ -189,6 +195,8 @@ mod tests {
             tool: Tool::Text,
             rgba: [10, 20, 30, 128],
             color_history: vec![[1, 2, 3, 4], [5, 6, 7, 8]],
+            open_dir: "/home/user/Pictures".into(),
+            export_dir: "/home/user/Desktop/exports".into(),
             ..Default::default()
         };
         let back = round_trip(&p);
@@ -202,6 +210,8 @@ mod tests {
         assert_eq!(back.tool, Tool::Text);
         assert_eq!(back.rgba, [10, 20, 30, 128]);
         assert_eq!(back.color_history, vec![[1, 2, 3, 4], [5, 6, 7, 8]]);
+        assert_eq!(back.open_dir, "/home/user/Pictures");
+        assert_eq!(back.export_dir, "/home/user/Desktop/exports");
     }
 
     /// Empty storage — an ordinary first launch; defaults are expected.

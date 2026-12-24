@@ -1,105 +1,23 @@
-//! Small non-blocking file-dialog / file-IO plumbing.
+//! Background file-IO plumbing (PNG export jobs).
 //!
-//! Desktop file dialogs and image exports can take noticeable time (portal,
-//! network mounts, large images). Running them on the UI thread stalls the
-//! event loop, which makes Wayland compositors (Hyprland) mark the window as
-//! "Not Responding". The actual work runs in background threads and results are
-//! polled from `update()` via `try_recv`.
+//! Image exports can take noticeable time (large images, network mounts).
+//! Running them on the UI thread stalls the event loop, which makes Wayland
+//! compositors (Hyprland) mark the window as "Not Responding". Export work runs
+//! in a background thread and the result is polled from `update()` via
+//! `try_recv`.
 
 use std::path::PathBuf;
 use std::sync::mpsc;
 
 use eframe::egui;
-use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle};
 
 use crate::app::state::PixeshApp;
-
-/// A copy of the platform window handle that can be moved to a background
-/// thread. We only keep the raw handles; the window outlives the short dialog
-/// thread in normal use, and rfd only uses them to set a transient parent.
-#[derive(Clone, Copy)]
-pub struct ParentWindowHandle {
-    window: raw_window_handle::RawWindowHandle,
-    display: raw_window_handle::RawDisplayHandle,
-}
-
-// The raw handles are just integers/IDs; sending them is safe.
-unsafe impl Send for ParentWindowHandle {}
-
-impl ParentWindowHandle {
-    pub fn from_frame(frame: &eframe::Frame) -> Option<Self> {
-        let window = frame.window_handle().ok()?.as_raw();
-        let display = frame.display_handle().ok()?.as_raw();
-        Some(Self { window, display })
-    }
-}
-
-impl HasWindowHandle for ParentWindowHandle {
-    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
-        // Safety: handle was borrowed from the live eframe window for the
-        // duration of a short-lived dialog call.
-        Ok(unsafe { WindowHandle::borrow_raw(self.window) })
-    }
-}
-
-impl HasDisplayHandle for ParentWindowHandle {
-    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
-        Ok(unsafe { DisplayHandle::borrow_raw(self.display) })
-    }
-}
-
-#[derive(Debug)]
-pub enum FileDialogResult {
-    Open(PathBuf),
-    ExportFolder(PathBuf),
-    Cancelled,
-}
 
 #[derive(Debug)]
 pub struct SaveResult {
     pub doc_index: usize,
     pub msg: String,
     pub mark_saved: bool,
-}
-
-pub struct PendingFileDialog {
-    pub rx: mpsc::Receiver<FileDialogResult>,
-}
-
-#[cfg(feature = "rfd")]
-pub fn spawn_open_dialog(parent: Option<ParentWindowHandle>, start_dir: PathBuf) -> mpsc::Receiver<FileDialogResult> {
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let mut dialog = rfd::FileDialog::new()
-            .set_directory(&start_dir)
-            .add_filter("Images", &["png", "jpg", "jpeg", "gif", "bmp", "webp", "tiff", "tga"]);
-        if let Some(parent) = parent.as_ref() {
-            dialog = dialog.set_parent(parent);
-        }
-        let res = dialog.pick_file();
-        let _ = tx.send(match res {
-            Some(path) => FileDialogResult::Open(path),
-            None => FileDialogResult::Cancelled,
-        });
-    });
-    rx
-}
-
-#[cfg(feature = "rfd")]
-pub fn spawn_pick_folder_dialog(parent: Option<ParentWindowHandle>, start_dir: PathBuf) -> mpsc::Receiver<FileDialogResult> {
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let mut dialog = rfd::FileDialog::new().set_directory(&start_dir);
-        if let Some(parent) = parent.as_ref() {
-            dialog = dialog.set_parent(parent);
-        }
-        let res = dialog.pick_folder();
-        let _ = tx.send(match res {
-            Some(path) => FileDialogResult::ExportFolder(path),
-            None => FileDialogResult::Cancelled,
-        });
-    });
-    rx
 }
 
 struct SaveJob {
@@ -143,34 +61,6 @@ fn spawn_save_job(job: SaveJob) -> mpsc::Receiver<SaveResult> {
 
 impl PixeshApp {
     pub(crate) fn poll_background_tasks(&mut self, ctx: &egui::Context) {
-        #[cfg(feature = "rfd")]
-        {
-            if let Some(pending) = self.pending_file_dialog.take() {
-                match pending.rx.try_recv() {
-                    Ok(crate::app::state::file_dialogs::FileDialogResult::Open(path)) => {
-                        self.open_path(&path);
-                        ctx.request_repaint();
-                    }
-                    Ok(crate::app::state::file_dialogs::FileDialogResult::ExportFolder(path)) => {
-                        let i = self.active_tab.min(self.docs.len().saturating_sub(1));
-                        if let Some(doc) = self.docs.get_mut(i) {
-                            doc.export_path = path.to_string_lossy().into();
-                        }
-                        ctx.request_repaint();
-                    }
-                    Ok(crate::app::state::file_dialogs::FileDialogResult::Cancelled) => {
-                        // no-op
-                    }
-                    Err(std::sync::mpsc::TryRecvError::Empty) => {
-                        self.pending_file_dialog = Some(pending);
-                    }
-                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                        // dialog thread ended unexpectedly; allow new dialog
-                    }
-                }
-            }
-        }
-
         if let Some(rx) = self.pending_save.take() {
             match rx.try_recv() {
                 Ok(res) => {
@@ -193,28 +83,6 @@ impl PixeshApp {
                 }
             }
         }
-    }
-
-    #[cfg(feature = "rfd")]
-    pub(crate) fn request_open_file_dialog(&mut self) {
-        if self.pending_file_dialog.is_some() {
-            self.hint("file dialog already open");
-            return;
-        }
-        let home = crate::app::config::default_dir();
-        let rx = crate::app::state::file_dialogs::spawn_open_dialog(self.window_handle, home.into());
-        self.pending_file_dialog = Some(crate::app::state::file_dialogs::PendingFileDialog { rx });
-    }
-
-    #[cfg(feature = "rfd")]
-    pub(crate) fn request_export_folder_dialog(&mut self) {
-        if self.pending_file_dialog.is_some() {
-            self.hint("file dialog already open");
-            return;
-        }
-        let home = crate::app::config::default_dir();
-        let rx = crate::app::state::file_dialogs::spawn_pick_folder_dialog(self.window_handle, home.into());
-        self.pending_file_dialog = Some(crate::app::state::file_dialogs::PendingFileDialog { rx });
     }
 
     pub(crate) fn request_save_export(&mut self, i: usize, home: std::path::PathBuf) {

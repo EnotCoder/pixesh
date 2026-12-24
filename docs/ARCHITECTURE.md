@@ -15,7 +15,7 @@ layer: every frame walks the current application state and emits draw commands.
 | GUI | `eframe` / `egui` 0.31 |
 | Renderer | `glow` (OpenGL) through the default `desktop` feature |
 | Images | `image` crate (PNG and common input formats) |
-| Native dialogs | `rfd`, optional (`gtk3` backend), used for opening images and choosing export folders |
+| File picker | Built-in egui file/folder picker (`state/file_picker.rs` + `ui/dialogs/file_picker.rs`) |
 | Preferences | `serde` + RON through `eframe` storage |
 | Fonts and icons | Embedded in the binary with `include_bytes!` |
 
@@ -24,11 +24,10 @@ layer: every frame walks the current application state and emits draw commands.
 | Feature | Enables |
 |---------|---------|
 | `persistence` | `eframe/persistence` — stores preferences, egui memory, panel sizes and window geometry |
-| `rfd` | Native file/folder dialogs |
-| `desktop` | Default feature: `glow`, bundled fonts, accessibility, Wayland/X11, persistence and `rfd` |
+| `desktop` | Default feature: `glow`, bundled fonts, accessibility, Wayland/X11 and persistence |
 
-A build without the default features still compiles. In that case native file
-dialogs are unavailable and preferences fall back to their defaults.
+A build without the default features still compiles. The in-app file picker is
+always available; without `persistence`, preferences fall back to defaults.
 
 ## Source layout
 
@@ -61,6 +60,8 @@ pixesh/
 │       │   ├── mod.rs           — PixeshApp struct and constructor
 │       │   ├── actions.rs       — dialog state, hints, effect application, playback
 │       │   ├── color.rs         — colour synchronisation and history
+│       │   ├── file_dialogs.rs  — background PNG export jobs and result polling
+│       │   ├── file_picker.rs   — in-app file picker state: listing, navigation, remembered folders
 │       │   ├── layout.rs        — panel edges, visibility and draw order
 │       │   ├── prefs.rs         — preference load/save
 │       │   ├── tabs.rs          — open/close documents and drag-and-drop
@@ -78,6 +79,7 @@ pixesh/
 │               ├── mod.rs       — dialog dispatch
 │               ├── effects.rs   — effects panel
 │               ├── export.rs    — PNG export dialog
+│               ├── file_picker.rs — built-in image/folder picker window
 │               ├── help.rs      — shortcut reference (live Lua bindings)
 │               ├── panels.rs    — panel visibility dialog
 │               ├── resize.rs    — canvas resize dialog
@@ -380,8 +382,15 @@ struct Prefs {
     tool: Tool,
     rgba: [u8; 4],
     color_history: Vec<[u8; 4]>,
+    open_dir: String,
+    export_dir: String,
 }
 ```
+
+`open_dir` and `export_dir` remember the last folders visited in the built-in
+open-image and export-folder pickers. They are stored separately so exporting
+does not move the next Open dialog; missing or non-existent folders fall back
+to the home directory when a picker opens.
 
 Storage locations:
 
@@ -444,7 +453,9 @@ Unit tests cover, among other things:
 - document/tab management, panel order, panel edges, preferences and colour
   synchronisation (`state/color.rs`);
 - docking edge resolution (`ui/drag.rs`);
-- clipboard, paste, select-all and delete semantics (`document/tools.rs`).
+- clipboard, paste, select-all and delete semantics (`document/tools.rs`);
+- file picker filtering, places, path errors, back/forward history, remembered
+  folders and opening a typed image (`state/file_picker.rs`, `ui/dialogs/file_picker.rs`).
 
 ## Known limitations
 

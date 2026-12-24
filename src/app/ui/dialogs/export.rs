@@ -7,7 +7,9 @@ use super::fit::fitted_dialog;
 
 impl PixeshApp {
     pub(crate) fn ui_export_dialog(&mut self, ctx: &egui::Context) {
-        if !self.show_export { return; }
+        // The export-folder picker is an in-app modal overlay; hide the export
+        // dialog while it is open so Enter/clicks only reach the picker.
+        if !self.show_export || self.file_picker.is_some() { return; }
         let i = self.active_tab;
         let (area, mut offset) = self.dialog_area("export_dialog");
         area.show(ctx, |ui| {
@@ -103,7 +105,6 @@ impl PixeshApp {
                     text_field(&mut self.docs[i].export_name, None, file_edit_w, "", None),
                 );
 
-                #[cfg(feature = "rfd")]
                 {
                     let dot_btn_rect = egui::Rect::from_min_size(
                         egui::pos2(rect.max.x - pad - btn_h, rect.min.y + 56.0),
@@ -119,7 +120,7 @@ impl PixeshApp {
                         false,
                         None,
                     ) {
-                        self.request_export_folder_dialog();
+                        self.open_export_folder_picker();
                     }
                 }
 

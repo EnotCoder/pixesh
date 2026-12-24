@@ -247,6 +247,25 @@ fn effects_tool_is_not_restored() {
     assert!(!second.show_welcome);
 }
 
+#[test]
+fn file_picker_directories_survive_a_restart_and_picker_starts_closed() {
+    let mut first = PixeshApp::new();
+    first.last_open_dir = "/tmp/pixesh-pictures".into();
+    first.last_export_dir = "/tmp/pixesh-exports".into();
+    first.file_picker = Some(crate::app::state::file_picker::FilePicker::new(
+        crate::app::state::file_picker::PickerMode::OpenImage,
+        std::path::Path::new("."),
+    ));
+
+    let store = store_with(&first);
+    let mut second = PixeshApp::new();
+    second.load_prefs(Some(&store));
+
+    assert_eq!(second.last_open_dir, "/tmp/pixesh-pictures");
+    assert_eq!(second.last_export_dir, "/tmp/pixesh-exports");
+    assert!(second.file_picker.is_none(), "открытый выбор файлов не восстанавливается");
+}
+
 /// Empty storage = first launch: nothing breaks, everything is alive.
 #[test]
 fn first_run_without_a_file_is_all_defaults() {

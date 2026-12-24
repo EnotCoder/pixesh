@@ -5,8 +5,8 @@ use crate::app::document::Document;
 use super::PixeshApp;
 
 impl PixeshApp {
-    /// Opens an image in a NEW tab. The shared entry point for Ctrl+O and for
-    /// dropping a file onto the window, so loading does not depend on rfd.
+    /// Opens an image in a NEW tab. The shared entry point for Ctrl+O, the
+    /// file picker and dropping a file onto the window.
     /// Returns the file name if it was opened successfully.
     pub(crate) fn open_path(&mut self, path: &std::path::Path) -> Option<String> {
         let path_str = path.to_string_lossy().into_owned();
@@ -20,6 +20,7 @@ impl PixeshApp {
             Ok(()) => {
                 self.docs.push(doc);
                 self.active_tab = self.docs.len() - 1;
+                self.remember_file_dir(path);
                 Some(name)
             }
             Err(e) => {

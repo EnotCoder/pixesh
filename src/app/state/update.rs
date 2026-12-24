@@ -35,12 +35,6 @@ impl eframe::App for PixeshApp {
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.last_time = ctx.input(|i| i.time);
-        #[cfg(feature = "rfd")]
-        {
-            if self.window_handle.is_none() {
-                self.window_handle = crate::app::state::file_dialogs::ParentWindowHandle::from_frame(_frame);
-            }
-        }
         self.poll_background_tasks(ctx);
         self.handle_input(ctx);
         // Ctrl+Shift+R (or any other reload) may have changed the theme.

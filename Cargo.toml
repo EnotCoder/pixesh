@@ -23,11 +23,7 @@ desktop = [
     "eframe/x11",
     "eframe/web_screen_reader",
     "persistence",
-    "rfd",
 ]
-
-# Native file dialogs.
-rfd = ["dep:rfd"]
 
 [dependencies]
 eframe = { version = "0.31", default-features = false }
@@ -39,13 +35,3 @@ serde = { version = "1", features = ["derive"] }
 # User-editable Lua config (keybindings, theme colors, numeric constants).
 # Lua is built from the vendored source so releases do not need liblua installed.
 mlua = { version = "0.10", default-features = false, features = ["lua54", "vendored"] }
-
-# Needed to pass the native window handle to rfd as dialog parent (Wayland/X11).
-raw-window-handle = "0.6"
-
-# File dialogs: GTK3 backend on Linux; native backend on other desktop platforms.
-[target.'cfg(target_os = "linux")'.dependencies]
-rfd = { version = "0.15", default-features = false, features = ["gtk3"], optional = true }
-
-[target.'cfg(not(target_os = "linux"))'.dependencies]
-rfd = { version = "0.15", optional = true }
