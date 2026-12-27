@@ -8,7 +8,7 @@ use crate::app::PixeshApp;
 fn status_label(ui: &mut egui::Ui, text: impl Into<String>, color: egui::Color32) {
     ui.label(
         egui::RichText::new(text)
-            .size(font(FontRole::Small))
+            .size(font(FontRole::Body))
             .color(color),
     );
 }
