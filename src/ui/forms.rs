@@ -99,7 +99,7 @@ pub fn check_row(
     font: f32,
     side: CheckLabelSide,
 ) -> bool {
-    let sz = 19.0 * font;
+    let sz = 23.0 * font;
     let cbs = 18.0;
     let cy = rect.center().y;
 

@@ -19,7 +19,7 @@ pub fn text_at(
 
 /// Dim fine print: keyboard hints, "Enter / Esc" and similar notes.
 pub fn hint_text(ui: &egui::Ui, pos: Pos2, align: egui::Align2, text: &str) {
-    text_at(ui, pos, align, text, crate::constants::FontRole::Micro, crate::constants::dim());
+    text_at(ui, pos, align, text, crate::constants::FontRole::Small, crate::constants::dim());
 }
 
 /// Title laid out inline in a horizontal control strip.
@@ -51,7 +51,7 @@ pub fn panel_title(ui: &mut egui::Ui, title: &str) -> Rect {
 
 /// Small uppercase section heading with an accent pixel and a trailing rule.
 pub fn section_label(ui: &egui::Ui, rect: Rect, y: f32, text: &str) {
-    let role = crate::constants::FontRole::Hint;
+    let role = crate::constants::FontRole::Body;
     let font = crate::constants::font_id(role);
     let gal = ui.fonts(|f| f.layout_no_wrap(text.into(), font.clone(), crate::constants::dim()));
     let x = rect.min.x + crate::constants::panel_pad();

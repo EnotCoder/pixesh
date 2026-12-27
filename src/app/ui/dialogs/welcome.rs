@@ -77,8 +77,8 @@ impl PixeshApp {
                     );
 
                     // ── title (two-tone) ──
-                    let title_font = crate::constants::font_id(crate::constants::FontRole::Heading);
-                    let t1 = "Welcome to ";
+                    let title_font = crate::constants::font_id(crate::constants::FontRole::Display);
+                    let t1: &str = "Welcome to ";
                     let t2 = "Pixesh";
                     let g1 = ui.fonts(|f| {
                         f.layout_no_wrap(t1.into(), title_font.clone(), crate::constants::text())
@@ -106,7 +106,7 @@ impl PixeshApp {
 
                     // ── subtitle ──
                     let sub = "A tiny pixel art editor";
-                    let sub_font = crate::constants::font_id(crate::constants::FontRole::Small);
+                    let sub_font = crate::constants::font_id(crate::constants::FontRole::Label);
                     let sgal = ui.fonts(|f| {
                         f.layout_no_wrap(sub.into(), sub_font.clone(), crate::constants::dim())
                     });
@@ -193,7 +193,7 @@ impl PixeshApp {
                         cb_row,
                         "Show this window on startup",
                         self.welcome_show_again,
-                        17.0 / 19.0,
+                        27.0 / 29.0,
                         CheckLabelSide::Right,
                     ) {
                         self.welcome_show_again = !self.welcome_show_again;

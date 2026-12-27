@@ -137,8 +137,6 @@ pub fn checker_px() -> f32 { crate::app::lua_config::get().numbers.checker_px }
 /// the egui body style.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FontRole {
-    /// 13 px at the default 20 px base — keyboard hints and fine print.
-    Micro,
     /// 14 px — section headings in dense lists.
     Hint,
     /// 16 px — compact helper text.
@@ -168,7 +166,6 @@ pub enum FontRole {
 /// Pixel size for one semantic font role.
 pub fn font(role: FontRole) -> f32 {
     let scale = match role {
-        FontRole::Micro => 0.65,
         FontRole::Hint => 0.70,
         FontRole::Fine => 0.80,
         FontRole::Small => 0.85,
