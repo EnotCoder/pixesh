@@ -238,8 +238,8 @@ fn draw_file_picker(ui: &mut egui::Ui, rect: Rect, picker: &mut FilePicker, subm
         Pos2::new(right, content_bottom),
     );
 
-    let place_h = constants::row_h() + 6.0;
-    let place_gap = 4.0;
+    let place_h = constants::row_h() + 16.0;
+    let place_gap = 15.0;
     for (i, (label, path)) in places().iter().enumerate() {
         let y = content_top + i as f32 * (place_h + place_gap);
         if y + place_h > content_bottom {
@@ -253,7 +253,7 @@ fn draw_file_picker(ui: &mut egui::Ui, rect: Rect, picker: &mut FilePicker, subm
             egui::Id::new(("file_picker_place", i)),
             btn_rect,
             label,
-            constants::font(FontRole::Small),
+            constants::font(FontRole::Medium),
             active,
             false,
             None,
